@@ -656,7 +656,7 @@ static void row(const char *label, const char *note, mm_dec amount, int sign) {
 }
 
 static void rate_text(mm_dec rate, char *buf, size_t n) {
-  char r[48];
+  char r[40];                      /* a rate is a few digits; shorter than any buf, so the % always fits */
   dec_to_string(&rate, r, sizeof r);
   snprintf(buf, n, "%s%%", r);
 }
