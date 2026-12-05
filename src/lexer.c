@@ -140,8 +140,9 @@ Token lex_identifier(Lexer* lexer) {
   size_t start = lexer->pos;
   while (isalnum((unsigned char)peek(lexer)) || peek(lexer) == '_') advance(lexer);
 
-  /* Commands may contain one '>' or '%' after the leading name (nom>eff, i%):
-     extend the token if the longer spelling is a command. */
+  /* Commands may contain one '>' or '%' after the leading name (nom>eff, i%),
+     or end in '+' or '-' (hms+, hms-): extend the token if the longer
+     spelling is a command. */
   if (peek(lexer) == '>' || peek(lexer) == '%') {
     size_t p = lexer->pos + 1;
     while (isalnum((unsigned char)lexer->input[p]) || lexer->input[p] == '_') p++;
@@ -150,6 +151,13 @@ Token lex_identifier(Lexer* lexer) {
     if (clen < MAX_TOKEN_LEN) {
       memcpy(cand, &lexer->input[start], clen);
       if (is_function_name(cand)) lexer->pos = p;
+    }
+  } else if (peek(lexer) == '+' || peek(lexer) == '-') {
+    char cand[MAX_TOKEN_LEN] = {0};
+    size_t clen = lexer->pos + 1 - start;
+    if (clen < MAX_TOKEN_LEN) {
+      memcpy(cand, &lexer->input[start], clen);
+      if (is_function_name(cand)) lexer->pos += 1;
     }
   }
 

@@ -13,6 +13,7 @@
 #include "my_date_fun.h"
 #include "my_astronomy.h"
 #include "workdays.h"
+#include "hms.h"
 
 
 static int op_today(Stack *stack) { (void)stack; (void)(push_today_date(stack)); return 0; }
@@ -43,6 +44,17 @@ static const Op table[] = {
   { "sunset", 4, op_sunset, "Dates", "date lat lon zone -- time", "local sunset HH:MM", "\"21.6.2025\" 38.9 -77.0 -4 sunset" },
   { "dawn", 4, op_dawn, "Dates", "date lat lon zone -- time", "civil dawn HH:MM (sun 6 degrees below the horizon)", "today 38.9 -77.0 \"America/New_York\" dawn" },
   { "dusk", 4, op_dusk, "Dates", "date lat lon zone -- time", "civil dusk HH:MM", "today 38.9 -77.0 \"America/New_York\" dusk" },
+  { "hms", 1, op_hms, "Time", "x -- h.mmss", "decimal hours (or degrees) to the HP-41's H.MMSS: hours, then two digits of minutes and two of seconds, 1.5 -> 1.30; elementwise on a real matrix", "1.5125 hms" },
+  { "hr", 1, op_hr, "Time", "h.mmss -- x", "H.MMSS to decimal hours (or degrees): 1.3045 -> 1.5125; elementwise on a real matrix", "1.3045 hr" },
+  { "hms+", 2, op_hms_plus, "Time", "a b -- h.mmss", "add two times (or angles) in H.MMSS", "7.30 1.45 hms+" },
+  { "hms-", 2, op_hms_minus, "Time", "a b -- h.mmss", "subtract in H.MMSS: a - b", "17.15 8.30 hms-" },
+  { "hms>str", 1, op_hms_to_str, "Time", "h.mmss -- \"HH:MM:SS\"", "H.MMSS as a time string, seconds rounded to the nearest second", "17.1530 hms>str" },
+  { "str>hms", 1, op_str_to_hms, "Time", "\"HH:MM[:SS]\" -- h.mmss", "a time string (as now, sunrise and sunset give) to H.MMSS", "\"20:58\" str>hms" },
+  { "time", 0, op_time, "Time", "-- h.mmss", "the current local time in H.MMSS, to the second (now gives it as a string)", "time" },
+  { "runsw", 0, op_runsw, "Time", "--", "start the stopwatch, or let it run on from where stopsw left it", "runsw" },
+  { "stopsw", 0, op_stopsw, "Time", "--", "stop the stopwatch; rclsw still reads it, runsw continues it", "stopsw" },
+  { "rclsw", 0, op_rclsw, "Time", "-- h.mmss", "the stopwatch reading in H.MMSS (running or stopped)", "rclsw" },
+  { "clrsw", 0, op_clrsw, "Time", "--", "reset the stopwatch to zero and stop it", "clrsw" },
   { "workdays", 2, op_workdays, "Workdays", "d1 d2 -- n", "workdays from d1 to d2, both inclusive (Excel NETWORKDAYS): Mondays to Fridays not in the holiday calendar; negative if d2 < d1", "\"1.1.2026\" \"31.12.2026\" workdays" },
   { "workdayplus", 2, op_workdayplus, "Workdays", "date n -- date2", "the date n workdays after date (n may be negative; the start date is not counted, as Excel WORKDAY)", "\"24.12.2026\" 10 workdayplus" },
   { "isworkday", 1, op_isworkday, "Workdays", "date -- flag", "1 if the date is a Monday to Friday and not a holiday", "20261126 isworkday" },
@@ -55,6 +67,6 @@ static const Op table[] = {
 };
 
 const Module mm41_mod_dates = {
-  "dates", "1.1", "calendar arithmetic, workdays and holidays, time zones, sunrise and sunset",
+  "dates", "1.2", "calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset",
   table, (int)(sizeof table / sizeof table[0]), NULL, workdays_shutdown, 0
 };

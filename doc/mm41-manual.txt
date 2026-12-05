@@ -1,4 +1,4 @@
-MM-41 USER MANUAL, version 2.4
+MM-41 USER MANUAL, version 2.5
 
 Type  manual <chapter or word>  at the prompt to open this file there; in the pager, n finds the next match, q returns.
 
@@ -71,7 +71,8 @@ CONTENTS
   15.1  Functions of your own
   16  DIFFERENTIAL EQUATIONS
   17  DATES, TIME AND THE SUN
-  17.1  Workdays and holidays
+  17.1  Time in hours, minutes and seconds
+  17.2  Workdays and holidays
   18  FINANCE
   18.1  Time value of money
   18.2  Amortisation
@@ -1536,7 +1537,9 @@ the t reached; nevals reports the evaluations of the last call.
 ========================================================================================
 
 Dates are strings in the form d.m.yyyy; leading zeros are optional on input and present
-on output ("1.2.2025" and "01.02.2025" are the same date). Times are strings HH:MM.
+on output ("1.2.2025" and "01.02.2025" are the same date). Times are strings HH:MM where
+they are read off a clock (now, sunrise) and numbers H.MMSS where they are calculated
+with (Section 17.1).
 
   ----------------- --------------------------- ---------------------------------------------------
   today             -- date                     today’s date
@@ -1550,7 +1553,8 @@ on output ("1.2.2025" and "01.02.2025" are the same date). Times are strings HH:
   tz_offset         date zone -- h              UTC offset in hours of an IANA zone on that date
   sunrise, sunset   date lat lon zone -- time   local sunrise and sunset
   dawn, dusk        date lat lon zone -- time   civil dawn and dusk (sun 6^(∘) below the horizon)
-  workdays …                                    workdays and holidays, Section 17.1
+  hms …                                         times in hours, minutes and seconds, Section 17.1
+  workdays …                                    workdays and holidays, Section 17.2
   ----------------- --------------------------- ---------------------------------------------------
 
     "1.1.2025" 30 dateplus         \ "31.01.2025"
@@ -1572,7 +1576,44 @@ module push latitude, longitude and zone in one go:
 Add your own with one line in user_words.txt or in a word module of your own:
 home 51.5 -0.12 "Europe/London".
 
-17.1  Workdays and holidays
+17.1  Time in hours, minutes and seconds
+----------------------------------------
+
+The HP-41’s Time module kept times and angles as H.MMSS: the hours (or degrees) before
+the decimal point, then two digits of minutes, two of seconds and any fraction of a
+second, so that 1.3045 is 1 h 30 min 45 s and 17.15 is a quarter past five. It is the
+form in which times are read off a clock and written on a timesheet, and the dates
+module arithmetic works in it:
+
+  ----------------------------- ------------------------ ---------------------------------------------------------------
+  hms                           x -- h.mmss              decimal hours (or degrees) to H.MMSS; elementwise on a matrix
+  hr                            h.mmss -- x              H.MMSS to decimal hours; elementwise on a matrix
+  hms+, hms-                    a b -- h.mmss            add and subtract in H.MMSS
+  hms>str                       h.mmss -- "HH:MM:SS"     as a time string, seconds rounded to the second
+  str>hms                       "HH:MM[:SS]" -- h.mmss   a time string (what now, sunrise, sunset give) to H.MMSS
+  time                          -- h.mmss                the clock, to the second
+  runsw, stopsw, rclsw, clrsw                            a stopwatch: start (or continue), stop, read in H.MMSS, reset
+  ----------------------------- ------------------------ ---------------------------------------------------------------
+
+    1.5125 hms                     \ 1.3045
+    1.3045 hr                      \ 1.5125
+    7.30 1.45 hms+                 \ 9.15        a shift of 7 h 30 plus 1 h 45
+    17.15 8.30 hms-                \ 8.45        from 8:30 to 17:15
+    7.30 hr 3 * hms                \ 22.30       three such shifts: multiply in decimal hours
+    [7.30 8.15 9.00] hr            \ [7.5 8.25 9]
+    17.1530 hms>str                \ "17:15:30"
+    "21.6.2026" kranj sunset str>hms
+    "21.6.2026" kranj sunrise str>hms hms-     \ 15.47   the midsummer day in Kranj, 15 h 47 min
+
+hms never produces a number whose minute or second digits run past 59; hr accepts one
+and carries over, as the HP-41 does: 1.60 hr is 2 hours, which is what you want when the
+number was read off a display rounded to four places (0.5960 for 0.59599999). Negative
+values are durations before a reference point and keep their sign through hms+ and hms-.
+As on the HP-41, the same words serve angles in degrees, minutes and seconds: 46.1424 hr
+is 46.24 degrees. The std module’s dec_hr (a "HH:MM" string to decimal hours) is
+str>hms hr.
+
+17.2  Workdays and holidays
 ---------------------------
 
 A workday is a Monday to Friday that is not in the holiday calendar, a list of dates the
@@ -2014,7 +2055,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
     numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
     strings      1.0          7  string construction and manipulation
     registers    1.0          7  64 storage registers of any type
-    dates        1.1         22  calendar arithmetic, workdays and holidays, time zones, sunrise and sunset
+    dates        1.2         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
     programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
     std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
 
@@ -2182,7 +2223,7 @@ Everything lives in $XDG_CONFIG_HOME/mm41/, which defaults to ~/.config/mm41/:
 
   ------------------ ----------------------------------------------------------------------------------------------------------------
   config.txt         print_precision, fixed_point, number_mode, holidays, verbose_mode, tol; written at exit
-  holidays/*.txt     holiday calendars (Section 17.1); the shipped example.txt is replaced by make install, your own files are kept
+  holidays/*.txt     holiday calendars (Section 17.2); the shipped example.txt is replaced by make install, your own files are kept
   modules/*.mm       word modules, loaded at startup in name order; the shipped ones are replaced by make install
   modules/*.so       compiled modules, loaded at startup
   user_words.txt     words saved by savewords; loaded at startup
@@ -2286,8 +2327,9 @@ bare-name line forms use const, usehol us; 1.5 the g% register for growing payme
 the display skins; 1.7 the survival and income modules and the bracket-only matrix
 literal; 1.8 reading tables from files and fitting published life tables and income
 shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help
-with your own words; 2.2 the tutorial. Every MM-15 command, word and program runs
-unchanged, with one exception noted below. What is different:
+with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the
+browser; 2.5 time in H.MMSS. Every MM-15 command, word and program runs unchanged, with
+one exception noted below. What is different:
 
 -   The binary is mm41, the configuration directory ~/.config/mm41/. Copy
     user_words.txt, registers.txt and config.txt across from mm_15 if you want them.

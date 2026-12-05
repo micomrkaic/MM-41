@@ -89,6 +89,7 @@ void help_menu(void) {
   subtitle("Registers, dates, strings, programs");
   printf("    x n sto  n rcl  pr  ffr  saveregs loadregs      today now dow dateplus ddays sunrise ...\n");
   printf("    d1 d2 workdays   date n workdayplus   \"us\" usehol  (holiday calendars: us, si, or holidays/*.txt)\n");
+  printf("    x hms  h.mmss hr  hms+ hms-  hms>str str>hms  time  (H.MMSS, as the HP-41)   runsw stopsw rclsw\n");
   printf("    scon substr s2u s2l slen srev int2str eval      \"file\" run   \"file\" batch   !shell command\n");
   subtitle("More help");
   printf("    listfcns            every command by module and category, with stack pictures\n");
@@ -96,7 +97,7 @@ void help_menu(void) {
     printf("    help <name>         one command in full: what it takes, what it leaves, its example run;\n");
     printf("                        also help <module>, help <category>, help <text> (search), help help\n");
     printf("    help modules        what modules are and how to add one; also help words, decimal, finance,\n");
-    printf("                        workdays, numerics, stat, ode, syntax\n");
+    printf("                        workdays, time, numerics, stat, ode, syntax\n");
   printf("    man mm41, and the manual mm41-manual.pdf in the share/doc directory\n");
   printf("\n");
   skip_stack_printing = true;
@@ -272,6 +273,9 @@ static const Legend legend[] = {
   { "yyyymmdd", "a date as the whole number YYYYMMDD" },
   { "year",     "a whole number" },
   { "time",     "a time string \"HH:MM\"" },
+  { "h.mmss",   "a time (or an angle) in H.MMSS: hours, then two digits of minutes, two of seconds and any fraction" },
+  { "\"HH:MM:SS\"", "a time string" },
+  { "\"HH:MM[:SS]\"", "a time string, the seconds optional" },
   { "hours",    "a real number of hours" },
   { "zone",     "an IANA time zone name such as \"Europe/Ljubljana\", or a UTC offset in hours" },
   { "lat",      "latitude in decimal degrees, north positive" },
@@ -374,6 +378,7 @@ static bool example_is_safe(const Op *op, const Module *m) {
   static const char *names[] = { "n", "i%", "pv", "pmt", "fv", "?n", "?i%", "?pv", "?pmt", "?fv", "beg", "end",
                                  "clrtvm", "tvm", "amort", "amortm", "decimal", "binary", "setprec", "seed",
                                  "savestack", "loadstack", "eval", "exec", "run", "batch", "today", "now",
+                                 "time", "runsw", "stopsw", "rclsw", "clrsw",
                                  "usehol", "sethol", "clrhol", "load", "use", "unuse" };
   for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
   for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;
@@ -600,6 +605,19 @@ static const Topic topics[] = {
     "  \"name\" usehol         ~/.config/mm41/holidays/name.txt, one date per line (example.txt shows the format)\n"
     "hol shows it, clrhol removes it, \"us\" holidays and 2027 \"si\" yholidays push one as a vector.\n"
     "Manual: section Workdays and holidays.\n" },
+  { "time",
+    "Times and angles in the HP-41's H.MMSS form: the hours (or degrees) before the point, then two\n"
+    "digits of minutes, two of seconds and any fraction of a second: 1.3045 is 1 h 30 min 45 s.\n"
+    "  x hms              decimal hours to H.MMSS        1.5125 hms  -> 1.3045\n"
+    "  h.mmss hr          H.MMSS to decimal hours        1.3045 hr   -> 1.5125     (both elementwise on a matrix)\n"
+    "  a b hms+  a b hms- add and subtract in H.MMSS     7.30 1.45 hms+ -> 9.15     17.15 8.30 hms- -> 8.45\n"
+    "  h.mmss hms>str     to \"HH:MM:SS\"                 str>hms reads \"HH:MM\" and \"HH:MM:SS\" (now, sunrise, sunset)\n"
+    "  time               the clock in H.MMSS, to the second (now is the same as a string)\n"
+    "Multiplying or dividing goes through decimal hours: 3 shifts of 7.30 are  7.30 hr 3 * hms  -> 22.30.\n"
+    "The day in Kranj at midsummer:\n"
+    "  \"21.6.2026\" kranj sunset str>hms \"21.6.2026\" kranj sunrise str>hms hms-   -> 15.47  (15 h 47 min)\n"
+    "Stopwatch: runsw starts (or continues), stopsw stops, rclsw reads it in H.MMSS, clrsw resets it.\n"
+    "Manual: section Time in hours, minutes and seconds.\n" },
   { "stat",
     "Statistics work on vectors, real matrices with one row or one column, and leave reals:\n"
     "  v mean sd sem median skew kurt      v p quantile      x y cov      x y corr\n"
@@ -714,7 +732,7 @@ void help_topic(const char *topic) {
   if (!strcmp(t, "help")) {
     printf("\n" BOLD "help" RESET "\n");
     printf("    help                 the overview\n");
-    printf("    help <topic>         a short introduction: modules, words, decimal, finance, workdays, numerics, stat, ode, syntax\n");
+    printf("    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, syntax\n");
     printf("    help <command>       one command: stack entries, result, example (run when harmless)\n");
     printf("    help <module>        every command of a module, e.g. help finance\n");
     printf("    help <category>      every command of a category, e.g. help Stack\n");

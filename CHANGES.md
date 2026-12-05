@@ -1,5 +1,23 @@
 # MM-41 changes
 
+## MM-41 2.5
+
+- **Time in hours, minutes and seconds**, as the HP-41's Time module kept
+  it: H.MMSS, the hours before the point, then two digits of minutes, two
+  of seconds and any fraction (1.3045 is 1 h 30 min 45 s). The dates
+  module gains `x hms` (decimal hours to H.MMSS, 1.5125 → 1.3045), `hr`
+  (back; both elementwise on a matrix), `hms+` and `hms-` (7.30 1.45 hms+
+  → 9.15; 17.15 8.30 hms- → 8.45), `hms>str` and `str>hms` (to and from
+  the "HH:MM[:SS]" strings of `now`, `sunrise` and `sunset`, so the length
+  of a day is `sunset str>hms sunrise str>hms hms-`), `time` (the clock in
+  H.MMSS, to the second) and a stopwatch (`runsw stopsw rclsw clrsw`).
+  The same words serve angles in degrees, minutes and seconds. `hr` carries
+  minutes or seconds past 59 over, as the HP-41 does (1.60 → 2). `help time` and the
+  manual's "Time in hours, minutes and seconds" explain the form.
+- A command name may end in `+` or `-` (`hms+`, `hms-`): the lexer keeps
+  the sign with the name when that spelling is a command, as it already
+  did for `>` and `%`.
+
 ## MM-41 2.4
 
 - **In the browser.** <https://micomrkaic.github.io/mm-41/> is the

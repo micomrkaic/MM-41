@@ -1,0 +1,27 @@
+# time in H.MMSS: hms hr hms+ hms- hms>str str>hms, elementwise, carry-over, errors
+1.5125 hms .
+1.3045 hr .
+7.30 1.45 hms+ .
+17.15 8.30 hms- .
+8.30 17.15 hms- .
+7.30 hr 3 * hms .
+clst [7.30 8.15 9.00] hr pm
+clst [1.5 2.25 0.999999999] hms pm
+clst 17.1530 hms>str .
+"20:58" str>hms .
+"05:11:30" str>hms .
+"-1:05:30" str>hms .
+"25:00" str>hms .
+"7h30" str>hms
+clst 1.60 hr .
+1.5960 hr .
+2.5959 hr hms .
+-1.3045 hr .
+0 hms .
+clst "21.6.2026" 46.24 14.36 "Europe/Ljubljana" sunset str>hms "21.6.2026" 46.24 14.36 "Europe/Ljubljana" sunrise str>hms hms- .
+clst 46.1424 hr .
+\ names ending in + and - stay whole; a bare + or - is still the operator
+1 2 + 3 - .
+: shift 7.30 hms+ ;
+8.15 shift .
+clrsw rclsw

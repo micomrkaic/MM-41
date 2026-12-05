@@ -354,6 +354,17 @@ alexandria sunset. Sunset in Kranj at midsummer:
 > clst "21.6.2026" kranj sunset
 ? string
 
+Arithmetic with times is done in the HP-41's H.MMSS form: hours, then two digits of
+minutes and two of seconds, so 7.30 is half past seven and 1.3045 is 1 h 30 min 45 s.
+hms converts decimal hours to it, hr back, hms+ and hms- add and subtract in it; str>hms
+reads the "HH:MM" strings of now, sunrise and sunset. A shift from 8:30 to 17:15:
+> clst 17.15 8.30 hms-
+? 8.45
+
+The length of that midsummer day in Kranj, sunset minus sunrise:
+> clst "21.6.2026" kranj sunset str>hms "21.6.2026" kranj sunrise str>hms hms-
+? 15.47
+
 = Statistics and simulation
 Vectors are data. mean, sd, sem, median, quantile, skew, kurt describe one; cov and corr
 relate two; linfit, expfit, logfit and powfit fit a curve and return [a, b, R^2]; ols

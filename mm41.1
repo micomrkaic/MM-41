@@ -1,4 +1,4 @@
-.TH MM41 1 "November 2026" "MM-41 2.4" "User Commands"
+.TH MM41 1 "November 2026" "MM-41 2.5" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -197,7 +197,7 @@ also module, topic and category names. The
 categories are
 Arithmetic, Exp/Log, Trigonometry, Decimal, Finance, Complex, Special
 functions, Constants, Logic, Stack, Strings, Matrices, Polynomials,
-Numerics, Registers, Dates, Display, Words, Programs and Session.
+Numerics, Registers, Dates, Time, Workdays, Display, Words, Programs and Session.
 .SS Stack
 .B dup drop swap over nip tuck pick roll depth clst print ps pm savestack loadstack.
 .B n pick
@@ -512,6 +512,32 @@ overlays,
 decorate, and
 .B \(dqfig.svg\(dq psvg
 writes the figure as vector graphics.
+.SS Time
+Times (and angles) are calculated with in the HP-41's H.MMSS form: hours,
+then two digits of minutes, two of seconds and any fraction (1.3045 is
+1 h 30 min 45 s).
+.B x hms
+converts decimal hours to it and
+.B h.mmss hr
+back (both elementwise on a matrix);
+.B a b hms+
+and
+.B a b hms-
+add and subtract in it (7.30 1.45 hms+ is 9.15);
+.B h.mmss hms>str
+gives \(dqHH:MM:SS\(dq and
+.B \(dqHH:MM[:SS]\(dq str>hms
+reads the strings that now, sunrise and sunset give;
+.B time
+is the clock to the second. A stopwatch:
+.B runsw
+starts or continues,
+.B stopsw
+stops,
+.B rclsw
+reads it in H.MMSS,
+.B clrsw
+resets it.
 .SS Workdays
 Dates are \(dqd.m.yyyy\(dq strings or YYYYMMDD numbers.
 .B d1 d2 workdays

@@ -50,7 +50,7 @@ matrices     1.1         43  linear algebra, matrix construction and reduction, 
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
 strings      1.0          7  string construction and manipulation
 registers    1.0          7  64 storage registers of any type
-dates        1.1         22  calendar arithmetic, workdays and holidays, time zones, sunrise and sunset
+dates        1.2         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
 programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
 std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
 ```
@@ -165,7 +165,8 @@ loads. `"name" usage` tells you which module a command comes from.
   function with a parameter is a word that fixes it (`: j2 2 besselj ;` then
   `0 10 @j2 integrate`), and `help` shows such an example for each of them.
 - **Strings, registers, dates and the sun**: 64 registers of any type; date
-  arithmetic; workdays with holiday calendars (`workdays`, `workdayplus`,
+  arithmetic; times in the HP-41's H.MMSS (`hms hr hms+ hms-`, `time`, a
+  stopwatch); workdays with holiday calendars (`workdays`, `workdayplus`,
   Excel's NETWORKDAYS/WORKDAY conventions; built-in US federal and Slovenian
   rules, or your own file); sunrise, sunset and civil dawn/dusk with IANA
   time zones.

@@ -57,7 +57,7 @@
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
-\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.4}
+\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.5}
 \author{Mico Mrkaic}
 \date{November 2026}
 
@@ -1249,7 +1249,7 @@ A system is the same with $y$ a row vector: the word receives $t$ and a $1\times
 %======================================================================
 \section{Dates, time and the sun}
 
-Dates are strings in the form \code{d.m.yyyy}; leading zeros are optional on input and present on output (\code{"1.2.2025"} and \code{"01.02.2025"} are the same date). Times are strings \code{HH:MM}.
+Dates are strings in the form \code{d.m.yyyy}; leading zeros are optional on input and present on output (\code{"1.2.2025"} and \code{"01.02.2025"} are the same date). Times are strings \code{HH:MM} where they are read off a clock (\cmd{now}, \cmd{sunrise}) and numbers \emph{H.MMSS} where they are calculated with (Section~\ref{sec:hms}).
 
 \begin{center}
 \begin{tabular}{@{}llp{0.5\textwidth}@{}}
@@ -1265,6 +1265,7 @@ Dates are strings in the form \code{d.m.yyyy}; leading zeros are optional on inp
 \cmd{tz\_offset} & \stk{date zone -- h} & UTC offset in hours of an IANA zone on that date \\
 \cmd{sunrise}, \cmd{sunset} & \stk{date lat lon zone -- time} & local sunrise and sunset \\
 \cmd{dawn}, \cmd{dusk} & \stk{date lat lon zone -- time} & civil dawn and dusk (sun $6^\circ$ below the horizon) \\
+\cmd{hms} \ldots & & times in hours, minutes and seconds, Section~\ref{sec:hms} \\
 \cmd{workdays} \ldots & & workdays and holidays, Section~\ref{sec:workdays} \\
 \bottomrule
 \end{tabular}
@@ -1283,6 +1284,36 @@ today 100 dateplus durham dawn      \ civil dawn in Durham, NC, 100 days from no
 today kranj sunset dec_hr           \ sunset in Kranj as a decimal hour
 \end{rpn}
 Add your own with one line in \code{user\_words.txt} or in a word module of your own: \code{home 51.5 -0.12 "Europe/London"}.
+
+\subsection{Time in hours, minutes and seconds}
+\label{sec:hms}
+
+The HP-41's Time module kept times and angles as \emph{H.MMSS}: the hours (or degrees) before the decimal point, then two digits of minutes, two of seconds and any fraction of a second, so that \code{1.3045} is 1\,h 30\,min 45\,s and \code{17.15} is a quarter past five. It is the form in which times are read off a clock and written on a timesheet, and the dates module arithmetic works in it:
+\begin{center}
+\begin{tabular}{@{}llp{0.5\textwidth}@{}}
+\toprule
+\cmd{hms}       & \stk{x -- h.mmss}   & decimal hours (or degrees) to H.MMSS; elementwise on a matrix \\
+\cmd{hr}        & \stk{h.mmss -- x}   & H.MMSS to decimal hours; elementwise on a matrix \\
+\cmd{hms+}, \cmd{hms-} & \stk{a b -- h.mmss} & add and subtract in H.MMSS \\
+\cmd{hms>str}   & \stk{h.mmss -- "HH:MM:SS"} & as a time string, seconds rounded to the second \\
+\cmd{str>hms}   & \stk{"HH:MM[:SS]" -- h.mmss} & a time string (what \cmd{now}, \cmd{sunrise}, \cmd{sunset} give) to H.MMSS \\
+\cmd{time}      & \stk{-- h.mmss}     & the clock, to the second \\
+\cmd{runsw}, \cmd{stopsw}, \cmd{rclsw}, \cmd{clrsw} & & a stopwatch: start (or continue), stop, read in H.MMSS, reset \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{rpn}
+1.5125 hms                     \ 1.3045
+1.3045 hr                      \ 1.5125
+7.30 1.45 hms+                 \ 9.15        a shift of 7 h 30 plus 1 h 45
+17.15 8.30 hms-                \ 8.45        from 8:30 to 17:15
+7.30 hr 3 * hms                \ 22.30       three such shifts: multiply in decimal hours
+[7.30 8.15 9.00] hr            \ [7.5 8.25 9]
+17.1530 hms>str                \ "17:15:30"
+"21.6.2026" kranj sunset str>hms
+"21.6.2026" kranj sunrise str>hms hms-     \ 15.47   the midsummer day in Kranj, 15 h 47 min
+\end{rpn}
+\cmd{hms} never produces a number whose minute or second digits run past 59; \cmd{hr} accepts one and carries over, as the HP-41 does: \code{1.60 hr} is 2 hours, which is what you want when the number was read off a display rounded to four places (\code{0.5960} for \code{0.59599999}). Negative values are durations before a reference point and keep their sign through \cmd{hms+} and \cmd{hms-}. As on the HP-41, the same words serve angles in degrees, minutes and seconds: \code{46.1424 hr} is 46.24 degrees. The std module's \code{dec\_hr} (a \code{"HH:MM"} string to decimal hours) is \code{str>hms hr}.
 
 \subsection{Workdays and holidays}
 \label{sec:workdays}
@@ -1630,7 +1661,7 @@ matrices     1.1         43  linear algebra, matrix construction and reduction, 
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
 strings      1.0          7  string construction and manipulation
 registers    1.0          7  64 storage registers of any type
-dates        1.1         22  calendar arithmetic, workdays and holidays, time zones, sunrise and sunset
+dates        1.2         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
 programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
 std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
 \end{rpn}
@@ -1858,7 +1889,7 @@ The following words are loaded from \code{modules/std.mm} in the configuration d
 \section{Coming from MM-15, MM-14, MM-11 or MM-B1}
 \label{app:changes}
 
-MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
+MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
 \begin{itemize}
   \item The binary is \code{mm41}, the configuration directory \code{\textasciitilde/.config/mm41/}. Copy \code{user\_words.txt}, \code{registers.txt} and \code{config.txt} across from \code{mm\_15} if you want them.
   \item \code{predefined\_macros.txt} is now the word module \code{modules/std.mm} and is installed there; the old file is not read. Your own additions belong in \code{user\_words.txt} or in a module of your own.
