@@ -45,9 +45,9 @@ static const Op table[] = {
   { "dawn", 4, op_dawn, "Dates", "date lat lon zone -- time", "civil dawn HH:MM (sun 6 degrees below the horizon)", "today 38.9 -77.0 \"America/New_York\" dawn" },
   { "dusk", 4, op_dusk, "Dates", "date lat lon zone -- time", "civil dusk HH:MM", "today 38.9 -77.0 \"America/New_York\" dusk" },
   { "hms", 1, op_hms, "Time", "x -- h.mmss", "decimal hours (or degrees) to the HP-41's H.MMSS: hours, then two digits of minutes and two of seconds, 1.5 -> 1.30; elementwise on a real matrix", "1.5125 hms" },
-  { "hr", 1, op_hr, "Time", "h.mmss -- x", "H.MMSS to decimal hours (or degrees): 1.3045 -> 1.5125; elementwise on a real matrix", "1.3045 hr" },
-  { "hms+", 2, op_hms_plus, "Time", "a b -- h.mmss", "add two times (or angles) in H.MMSS", "7.30 1.45 hms+" },
-  { "hms-", 2, op_hms_minus, "Time", "a b -- h.mmss", "subtract in H.MMSS: a - b", "17.15 8.30 hms-" },
+  { "hr", 1, op_hr, "Time", "h.mmss -- x", "H.MMSS to decimal hours (or degrees): 1.3045 -> 1.5125; elementwise on a real matrix. A time string works too: \"17:55\" hr -> 17.916667", "1.3045 hr" },
+  { "hms+", 2, op_hms_plus, "Time", "a b -- h.mmss", "add two times (or angles) in H.MMSS; either may be a time string \"HH:MM\"", "7.30 1.45 hms+" },
+  { "hms-", 2, op_hms_minus, "Time", "a b -- h.mmss", "subtract in H.MMSS: a - b; either may be a time string, so sunset sunrise hms- is the length of the day", "17.15 8.30 hms-" },
   { "hms>str", 1, op_hms_to_str, "Time", "h.mmss -- \"HH:MM:SS\"", "H.MMSS as a time string, seconds rounded to the nearest second", "17.1530 hms>str" },
   { "str>hms", 1, op_str_to_hms, "Time", "\"HH:MM[:SS]\" -- h.mmss", "a time string (as now, sunrise and sunset give) to H.MMSS", "\"20:58\" str>hms" },
   { "time", 0, op_time, "Time", "-- h.mmss", "the current local time in H.MMSS, to the second (now gives it as a string)", "time" },
@@ -67,6 +67,6 @@ static const Op table[] = {
 };
 
 const Module mm41_mod_dates = {
-  "dates", "1.2", "calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset",
+  "dates", "1.3", "calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset",
   table, (int)(sizeof table / sizeof table[0]), NULL, workdays_shutdown, 0
 };

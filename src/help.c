@@ -273,7 +273,7 @@ static const Legend legend[] = {
   { "yyyymmdd", "a date as the whole number YYYYMMDD" },
   { "year",     "a whole number" },
   { "time",     "a time string \"HH:MM\"" },
-  { "h.mmss",   "a time (or an angle) in H.MMSS: hours, then two digits of minutes, two of seconds and any fraction" },
+  { "h.mmss",   "a time (or an angle) in H.MMSS: hours, then two digits of minutes, two of seconds and any fraction; or a time string \"HH:MM\"" },
   { "\"HH:MM:SS\"", "a time string" },
   { "\"HH:MM[:SS]\"", "a time string, the seconds optional" },
   { "hours",    "a real number of hours" },
@@ -611,11 +611,13 @@ static const Topic topics[] = {
     "  x hms              decimal hours to H.MMSS        1.5125 hms  -> 1.3045\n"
     "  h.mmss hr          H.MMSS to decimal hours        1.3045 hr   -> 1.5125     (both elementwise on a matrix)\n"
     "  a b hms+  a b hms- add and subtract in H.MMSS     7.30 1.45 hms+ -> 9.15     17.15 8.30 hms- -> 8.45\n"
-    "  h.mmss hms>str     to \"HH:MM:SS\"                 str>hms reads \"HH:MM\" and \"HH:MM:SS\" (now, sunrise, sunset)\n"
+    "  h.mmss hms>str     to \"HH:MM:SS\"                 str>hms reads \"HH:MM\" and \"HH:MM:SS\"\n"
+    "A time string -- what now, sunrise, sunset, dawn and dusk give -- may stand wherever an H.MMSS number\n"
+    "is expected:  \"17:55\" hr -> 17.916667     \"17:55\" \"7:20\" hms- -> 10.35     \"7:20\" 1.30 hms+ -> 8.50\n"
     "  time               the clock in H.MMSS, to the second (now is the same as a string)\n"
     "Multiplying or dividing goes through decimal hours: 3 shifts of 7.30 are  7.30 hr 3 * hms  -> 22.30.\n"
     "The day in Kranj at midsummer:\n"
-    "  \"21.6.2026\" kranj sunset str>hms \"21.6.2026\" kranj sunrise str>hms hms-   -> 15.47  (15 h 47 min)\n"
+    "  \"21.6.2026\" kranj sunset \"21.6.2026\" kranj sunrise hms-   -> 15.47  (15 h 47 min; hr makes it 15.783333 hours)\n"
     "Stopwatch: runsw starts (or continues), stopsw stops, rclsw reads it in H.MMSS, clrsw resets it.\n"
     "Manual: section Time in hours, minutes and seconds.\n" },
   { "stat",

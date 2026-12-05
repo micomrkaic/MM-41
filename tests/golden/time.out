@@ -20,6 +20,17 @@ Error: hms>str: 9.0072e+15 is not a time
 0.000000
 15.470000
 46.240000
+17.916667
+10.350000
+8.500000
+10.343000
+17:55:00
+15.470000
+Error: hms: takes decimal hours; a time string becomes decimal hours with hr, H.MMSS with str>hms
+Error: hr: "abc" is not a time ("HH:MM" or "HH:MM:SS")
+Error: hms+: "abc" is not a time ("HH:MM" or "HH:MM:SS")
+2.000000
+Error: hr: "05.12.2026" is not a time ("HH:MM" or "HH:MM:SS")
 0.000000
 15.450000
 

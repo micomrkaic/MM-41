@@ -109,7 +109,8 @@ tz_offset` · `date lat lon zone sunrise|sunset|dawn|dusk` (zone: IANA name or
 UTC offset). Times in H.MMSS as on the HP-41 (1.3045 = 1 h 30 min 45 s):
 `x hms` · `h.mmss hr` · `a b hms+` · `a b hms-` · `hms>str` · `"HH:MM[:SS]"
 str>hms` · `time` · stopwatch `runsw stopsw rclsw clrsw`; `7.30 1.45 hms+` →
-9.15, `7.30 hr 3 * hms` → 22.30. Workdays (dates as `"d.m.yyyy"` or `YYYYMMDD`): `d1 d2 workdays`
+9.15, `7.30 hr 3 * hms` → 22.30. A time string may stand for an H.MMSS
+number: `"17:55" hr` → 17.916667, `sunset sunrise hms-` is the length of the day. Workdays (dates as `"d.m.yyyy"` or `YYYYMMDD`): `d1 d2 workdays`
 (inclusive, NETWORKDAYS) · `date n workdayplus` (WORKDAY) · `date isworkday` ·
 calendars `"us" usehol` / `"si" usehol` (built-in rules, saved in config) or
 `"name" usehol` from `~/.config/mm41/holidays/name.txt` · `"us" holidays`,

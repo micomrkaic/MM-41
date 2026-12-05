@@ -1,4 +1,4 @@
-MM-41 USER MANUAL, version 2.5
+MM-41 USER MANUAL, version 2.5.1
 
 Type  manual <chapter or word>  at the prompt to open this file there; in the pager, n finds the next match, q returns.
 
@@ -1585,15 +1585,15 @@ second, so that 1.3045 is 1 h 30 min 45 s and 17.15 is a quarter past five
 form in which times are read off a clock and written on a timesheet, and the dates
 module arithmetic works in it:
 
-  ----------------------------- ------------------------ ---------------------------------------------------------------
+  ----------------------------- ------------------------ ---------------------------------------------------------------------
   hms                           x -- h.mmss              decimal hours (or degrees) to H.MMSS; elementwise on a matrix
-  hr                            h.mmss -- x              H.MMSS to decimal hours; elementwise on a matrix
-  hms+, hms-                    a b -- h.mmss            add and subtract in H.MMSS
+  hr                            h.mmss -- x              H.MMSS, or a time string, to decimal hours; elementwise on a matrix
+  hms+, hms-                    a b -- h.mmss            add and subtract in H.MMSS; either may be a time string
   hms>str                       h.mmss -- "HH:MM:SS"     as a time string, seconds rounded to the second
   str>hms                       "HH:MM[:SS]" -- h.mmss   a time string (what now, sunrise, sunset give) to H.MMSS
   time                          -- h.mmss                the clock, to the second
   runsw, stopsw, rclsw, clrsw                            a stopwatch: start (or continue), stop, read in H.MMSS, reset
-  ----------------------------- ------------------------ ---------------------------------------------------------------
+  ----------------------------- ------------------------ ---------------------------------------------------------------------
 
     1.5125 hms                     \ 1.3045
     1.3045 hr                      \ 1.5125
@@ -1602,16 +1602,26 @@ module arithmetic works in it:
     7.30 hr 3 * hms                \ 22.30       three such shifts: multiply in decimal hours
     [7.30 8.15 9.00] hr            \ [7.5 8.25 9]
     17.1530 hms>str                \ "17:15:30"
-    "21.6.2026" kranj sunset str>hms
-    "21.6.2026" kranj sunrise str>hms hms-     \ 15.47   the midsummer day in Kranj, 15 h 47 min
+
+A time string may stand wherever an H.MMSS number is expected, so the strings that now,
+sunrise, sunset, dawn and dusk leave on the stack go straight into the arithmetic;
+str>hms is only needed to keep the number itself:
+
+    "17:55" hr                     \ 17.916667   decimal hours
+    "17:55" "7:20" hms-            \ 10.35       10 h 35 min
+    "7:20" 1.30 hms+               \ 8.50        strings and numbers mix
+    "21.6.2026" kranj sunset
+    "21.6.2026" kranj sunrise hms-  \ 15.47      the midsummer day in Kranj, 15 h 47 min
+    today alexandria dusk hr       \ this evening's dusk in decimal hours
 
 hms never produces a number whose minute or second digits run past 59; hr accepts one
 and carries over, as the HP-41 does: 1.60 hr is 2 hours, which is what you want when the
 number was read off a display rounded to four places (0.5960 for 0.59599999). Negative
 values are durations before a reference point and keep their sign through hms+ and hms-.
 As on the HP-41, the same words serve angles in degrees, minutes and seconds: 46.1424 hr
-is 46.24 degrees. The std module’s dec_hr (a "HH:MM" string to decimal hours) is
-str>hms hr.
+is 46.24 degrees. The std module’s dec_hr (a "HH:MM" string to decimal hours) is now
+simply hr. hms itself takes decimal hours only: a string is already a time, not a number
+of hours.
 
 17.2  Workdays and holidays
 ---------------------------
@@ -2055,7 +2065,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
     numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
     strings      1.0          7  string construction and manipulation
     registers    1.0          7  64 storage registers of any type
-    dates        1.2         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
+    dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
     programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
     std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
 
@@ -2328,8 +2338,9 @@ the display skins; 1.7 the survival and income modules and the bracket-only matr
 literal; 1.8 reading tables from files and fitting published life tables and income
 shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help
 with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the
-browser; 2.5 time in H.MMSS. Every MM-15 command, word and program runs unchanged, with
-one exception noted below. What is different:
+browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic). Every MM-15
+command, word and program runs unchanged, with one exception noted below. What is
+different:
 
 -   The binary is mm41, the configuration directory ~/.config/mm41/. Copy
     user_words.txt, registers.txt and config.txt across from mm_15 if you want them.

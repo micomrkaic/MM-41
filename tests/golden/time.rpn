@@ -22,6 +22,19 @@ clst 1.60 hr .
 0 hms .
 clst "21.6.2026" 46.24 14.36 "Europe/Ljubljana" sunset str>hms "21.6.2026" 46.24 14.36 "Europe/Ljubljana" sunrise str>hms hms- .
 clst 46.1424 hr .
+\ a time string stands wherever H.MMSS is expected
+clst "17:55" hr .
+"17:55" "7:20" hms- .
+"7:20" 1.30 hms+ .
+17.55 "7:20:30" hms- .
+"17:55" hms>str .
+clst "21.6.2026" 46.24 14.36 "Europe/Ljubljana" sunset "21.6.2026" 46.24 14.36 "Europe/Ljubljana" sunrise hms- .
+clst "17:55" hms
+"abc" hr
+clst "abc" "7:20" hms+
+depth .
+"05.12.2026" hr
+clst
 \ names ending in + and - stay whole; a bare + or - is still the operator
 1 2 + 3 - .
 : shift 7.30 hms+ ;

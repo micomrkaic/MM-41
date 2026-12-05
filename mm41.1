@@ -1,4 +1,4 @@
-.TH MM41 1 "November 2026" "MM-41 2.5" "User Commands"
+.TH MM41 1 "November 2026" "MM-41 2.5.1" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -529,7 +529,9 @@ gives \(dqHH:MM:SS\(dq and
 .B \(dqHH:MM[:SS]\(dq str>hms
 reads the strings that now, sunrise and sunset give;
 .B time
-is the clock to the second. A stopwatch:
+is the clock to the second. A time string may stand wherever an H.MMSS
+number is expected: \(dq17:55\(dq hr is 17.916667, and sunset sunrise hms-
+is the length of the day. A stopwatch:
 .B runsw
 starts or continues,
 .B stopsw

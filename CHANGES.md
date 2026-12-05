@@ -1,5 +1,17 @@
 # MM-41 changes
 
+## MM-41 2.5.1
+
+- **Time strings in the time arithmetic.** `hr`, `hms+`, `hms-` and
+  `hms>str` take a time string `"HH:MM"` or `"HH:MM:SS"` wherever they
+  take an H.MMSS number, so what `now`, `sunrise`, `sunset`, `dawn` and
+  `dusk` leave on the stack goes straight in: `today alexandria dusk hr`
+  is this evening's dusk in decimal hours, `"17:55" "7:20" hms-` is 10.35,
+  and sunset sunrise `hms-` is the length of the day. `hms` still takes
+  decimal hours only and says where a string should go instead.
+- `rate_text` in the salary module keeps its text provably inside the
+  buffer (a `-Wformat-truncation` error with newer GCC).
+
 ## MM-41 2.5
 
 - **Time in hours, minutes and seconds**, as the HP-41's Time module kept
