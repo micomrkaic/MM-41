@@ -13,6 +13,8 @@ clst 17.1530 hms>str .
 "-1:05:30" str>hms .
 "25:00" str>hms .
 "7h30" str>hms
+9007199254740993 hms>str
+1e300 hms
 clst 1.60 hr .
 1.5960 hr .
 2.5959 hr hms .

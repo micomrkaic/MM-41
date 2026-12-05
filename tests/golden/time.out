@@ -12,6 +12,7 @@
 -1.053000
 25.000000
 Error: str>hms: expected a time "HH:MM" or "HH:MM:SS"
+Error: hms>str: 9.0072e+15 is not a time
 2.000000
 2.000000
 2.595900

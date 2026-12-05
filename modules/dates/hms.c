@@ -103,13 +103,13 @@ int op_hms_minus(Stack *s) { return hms_arith(s, "hms-", -1); }
 int op_hms_to_str(Stack *s) {
   double x;
   if (pop_real_arg(s, "hms>str", &x) != 0) return -1;
-  if (!isfinite(x)) { push_real(s, x); return mm_error("hms>str: %g is not a time", x); }
+  if (!isfinite(x) || fabs(x) > 1e9) { push_real(s, x); return mm_error("hms>str: %g is not a time", x); }
   double hours = to_hr(x);
   double sign = hours < 0 ? -1 : 1;
-  long secs = (long)floor(fabs(hours) * 3600 + 0.5);
-  long h = secs / 3600, m = (secs / 60) % 60, sec = secs % 60;
+  double secs = floor(fabs(hours) * 3600 + 0.5);      /* whole seconds; doubles, so no overflow at any size */
+  double h = floor(secs / 3600), m = fmod(floor(secs / 60), 60), sec = fmod(secs, 60);
   char buf[64];
-  snprintf(buf, sizeof buf, "%s%02ld:%02ld:%02ld", sign < 0 ? "-" : "", h, m, sec);
+  snprintf(buf, sizeof buf, "%s%02.0f:%02.0f:%02.0f", sign < 0 ? "-" : "", h, m, sec);
   push_string(s, buf);
   return 0;
 }
