@@ -48,6 +48,9 @@ static void print_decimal(int i, const mm_dec *d) {
 #include "print_fun.h"                      // for print_complex_matrix, pri...
 #include "stack.h"                          // for (anonymous struct)::(anon...
 
+static const char *fmt_real(double x, char *buf, size_t n);
+const char *format_real_display(double x, char *buf, size_t n) { return fmt_real(x, buf, n); }
+
 /* A real in the current display mode. Fixed point falls back to scientific
    notation for a number it could only show as 0.000000 or as a 20-digit
    integer (|x| below 10^-precision or 1e15 and above), as a calculator does. */

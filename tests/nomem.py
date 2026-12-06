@@ -44,7 +44,7 @@ BAD = re.compile(r"AddressSanitizer|runtime error:|LeakSanitizer|Segmentation|do
 def run(binary, shim, lines, at, scope, length, timeout=60):
     with tempfile.TemporaryDirectory(prefix="mm41nomem") as tmp:
         (pathlib.Path(tmp) / "s.rpn").write_text("\n".join(lines) + "\n")
-        env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp + "/cfg", LC_ALL="C.UTF-8", PAGER="cat", TERM="dumb",
+        env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp + "/cfg", LC_ALL="C.UTF-8", PAGER="cat", EDITOR="true", VISUAL="true", TERM="dumb",
                    LD_PRELOAD=shim, MM41_NOMEM_AT=str(at), MM41_NOMEM_RUN=str(length), MM41_NOMEM_SCOPE=scope,
                    MALLOC_CHECK_="3", MALLOC_PERTURB_="165",
                    ASAN_OPTIONS="verify_asan_link_order=0:detect_leaks=0:abort_on_error=0:exitcode=99",

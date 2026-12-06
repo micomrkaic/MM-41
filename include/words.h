@@ -97,6 +97,8 @@ void clear_words(void);
 void free_words(void);
 int  save_words_to_file(void);
 int  load_words_from_file(void);
+int  words_write_file(const char *path, const char *heading);   /* the user words, "name body" a line */
+int  words_read_file(const char *path);                         /* replaces them; 0 if every line compiled */
 int  autoload_words(void);                     /* at startup: silent when there is no file */
 
 #endif // WORDS_H

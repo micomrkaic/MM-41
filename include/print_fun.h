@@ -35,6 +35,7 @@ static inline void cerror(const char* fmt, ...) {
     if (isatty(fileno(stderr))) fprintf(stderr, "\033[0m");
 }
 
+const char *format_real_display(double x, char *buf, size_t n);   /* a real as the stack shows it (setprec, sfs) */
 void print_top_scalar(const Stack* stack);
 void print_top_plain(const Stack* stack);   /* for scripts: the value alone, machine-readable */
 void print_matrix(Stack *stack);

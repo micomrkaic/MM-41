@@ -75,5 +75,7 @@ jobs:
         run: bash tests/run_tests.sh
       - name: script tests
         run: ASAN_OPTIONS=detect_leaks=0 sh tests/run_scripts.sh bin/asan/mm41
+      - name: view and edit tests
+        run: ASAN_OPTIONS=detect_leaks=0 sh tests/run_edit.sh bin/asan/mm41
       - name: tutor
         run: ASAN_OPTIONS=detect_leaks=0 ./bin/asan/mm41 --tutor-check

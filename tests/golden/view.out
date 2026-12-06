@@ -1,0 +1,50 @@
+2 x 3 real matrix, rows and columns numbered from 0
+    0  1  2
+0   1  2  3
+1   4  5  6
+2 x 2 real matrix, rows and columns numbered from 0
+                     0                   1
+0             1.500000            2.000000
+1            -3.000000  40000000000.000000
+2 x 2 real matrix, rows and columns numbered from 0
+                  0                1
+0             1.500            2.000
+1            -3.000  40000000000.000
+2 x 2 complex matrix, rows and columns numbered from 0
+                      0                    1
+0   (0.000000,1.000000)  (0.000000,2.000000)
+1   (0.000000,3.000000)  (0.000000,4.000000)
+12 x 3 real matrix, rows and columns numbered from 0
+             0          1          2
+ 0    1.221921   0.869636   1.588556
+ 1   -0.187125  -0.063420  -0.385892
+ 2   -1.050395   0.957779   0.435903
+ 3    0.884557  -0.227519  -0.381592
+ 4    0.219374  -1.463253  -1.283569
+ 5   -0.876347   0.532373  -0.482664
+ 6    0.366882  -0.863494   1.600075
+ 7   -0.189323   0.067103  -0.450653
+ 8   -0.200332  -1.097017   1.855992
+ 9    0.273311   1.273877  -0.209509
+10   -0.756923   1.195328  -0.702134
+11   -1.459841   2.211565  -0.273863
+3.250000
+a string
+Error: view: the stack is empty (view regs shows the registers)
+no register is in use (x n sto stores one)
+6 of 64 registers in use; n rcl view shows a matrix in full
+reg  type     value
+  0  real     2.500000
+  1  string   "MM-41"
+  2  complex  (1.000000,2.000000)
+  3  decimal  0.10
+  5  matrix   2 x 2  [1.000000 2.000000; 3.000000 4.000000]
+  6  matrix   1 x 40  [1.000000 2.000000 3.000000 4.000000 5.000000 6.000000 ...
+ 0.           double: 2 *
+2 x 2 real matrix, rows and columns numbered from 0
+    0  1
+0   1  2
+1   3  4
+
+[0] ℝ : -2.000000
+[exit 1]

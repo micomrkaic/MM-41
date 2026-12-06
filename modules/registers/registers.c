@@ -185,12 +185,12 @@ void free_all_registers(void) {
   }
 }
 
-void save_registers_to_file(const char* filename) {
+/* The registers as text, one a line; `heading` (comment lines) goes first.
+   0 on success. */
+int registers_write_file(const char* filename, const char *heading) {
   FILE* f = fopen(filename, "w");
-  if (!f) {
-    mm_perror("fopen");
-    return;
-  }
+  if (!f) return mm_perror("fopen");
+  if (heading) fputs(heading, f);
 
   for (int i = 0; i < MAX_REG; ++i) {
     if (!registers[i].occupied) continue;
@@ -237,8 +237,12 @@ void save_registers_to_file(const char* filename) {
     }
     }
   }
-  fclose(f);
-  printf("Registers saved to %s\n", filename);
+  if (fclose(f) != 0) return mm_perror("fclose");
+  return 0;
+}
+
+void save_registers_to_file(const char* filename) {
+  if (registers_write_file(filename, NULL) == 0) printf("Registers saved to %s\n", filename);
 }
 
 /* One number at *p, which moves past it; false if there is none. */
@@ -259,12 +263,9 @@ static bool next_number(char **p, double *out) {
  * calculator or make it ask for all the memory there is. Lines are of any
  * length (a 100 x 100 matrix is one line of some 200,000 characters, which
  * the old 4096-byte buffer cut into pieces). */
-void load_registers_from_file(const char* filename) {
+int registers_read_file(const char* filename) {
   FILE* f = fopen(filename, "r");
-  if (!f) {
-    mm_perror("fopen");
-    return;
-  }
+  if (!f) return mm_perror("fopen");
 
   // Clear all first
   free_all_registers();
@@ -341,7 +342,11 @@ void load_registers_from_file(const char* filename) {
   free(line);
   fclose(f);
   if (skipped) mm_error("%d line%s of %s could not be read and %s skipped", skipped, skipped == 1 ? "" : "s", filename, skipped == 1 ? "was" : "were");
-  printf("Registers loaded from %s\n", filename);
+  return skipped;
+}
+
+void load_registers_from_file(const char* filename) {
+  if (registers_read_file(filename) >= 0) printf("Registers loaded from %s\n", filename);
 }
 
 #include <stdbool.h>
@@ -358,4 +363,136 @@ void find_first_free_register(Stack *stack) {
     }
   }
   printf("All registers are occupied\n");    
+}
+
+/* ---- view regs, edit regs ---------------------------------------------------------- */
+
+#include "viewedit.h"
+#include "print_fun.h"
+
+/* One line of a register's value, cut to `width` characters. */
+static void value_preview(const stack_element *el, char *out, size_t n, int width) {
+  char a[64], b[64];
+  ViewBuf v = {0};
+  switch (el->type) {
+  case TYPE_REAL: viewbuf_printf(&v, "%s", format_real_display(el->real, a, sizeof a)); break;
+  case TYPE_COMPLEX:
+    viewbuf_printf(&v, "(%s,%s)", format_real_display(GSL_REAL(el->complex_val), a, sizeof a),
+                   format_real_display(GSL_IMAG(el->complex_val), b, sizeof b));
+    break;
+  case TYPE_DECIMAL: { char d[DECNUMDIGITS + 16]; dec_to_string(&el->dec, d, sizeof d); viewbuf_printf(&v, "%s", d); break; }
+  case TYPE_STRING: viewbuf_printf(&v, "\"%s\"", el->string); break;
+  case TYPE_MATRIX_REAL: {
+    const gsl_matrix *m = el->matrix_real;
+    viewbuf_printf(&v, "%zu x %zu  [", m->size1, m->size2);
+    for (size_t i = 0; i < m->size1 && v.len < (size_t)width + 8; i++) {
+      if (i) viewbuf_printf(&v, ";");
+      for (size_t j = 0; j < m->size2 && v.len < (size_t)width + 8; j++)
+        viewbuf_printf(&v, "%s%s", j || i ? " " : "", format_real_display(gsl_matrix_get(m, i, j), a, sizeof a));
+    }
+    viewbuf_printf(&v, "]");
+    break;
+  }
+  case TYPE_MATRIX_COMPLEX: {
+    const gsl_matrix_complex *m = el->matrix_complex;
+    viewbuf_printf(&v, "%zu x %zu  [", m->size1, m->size2);
+    for (size_t i = 0; i < m->size1 && v.len < (size_t)width + 8; i++) {
+      if (i) viewbuf_printf(&v, ";");
+      for (size_t j = 0; j < m->size2 && v.len < (size_t)width + 8; j++) {
+        gsl_complex z = gsl_matrix_complex_get(m, i, j);
+        viewbuf_printf(&v, "%s(%s,%s)", j || i ? " " : "", format_real_display(GSL_REAL(z), a, sizeof a),
+                       format_real_display(GSL_IMAG(z), b, sizeof b));
+      }
+    }
+    viewbuf_printf(&v, "]");
+    break;
+  }
+  }
+  /* cut on a character boundary, with a mark that it was cut */
+  size_t chars = 0, i = 0;
+  const char *t = v.s ? v.s : "";
+  while (t[i] && chars < (size_t)width) { i++; while (((unsigned char)t[i] & 0xC0) == 0x80) i++; chars++; }
+  if (t[i] && el->type != TYPE_STRING) {         /* numbers are cut between two of them, not through one */
+    while (i > 0 && t[i - 1] != ' ' && t[i - 1] != ';') i--;
+    while (i > 0 && t[i - 1] == ' ') i--;
+  }
+  if (t[i]) snprintf(out, n, "%.*s ...", (int)i, t);
+  else snprintf(out, n, "%s", t);
+  viewbuf_free(&v);
+}
+
+static const char *type_word(int type) {
+  switch (type) {
+  case TYPE_REAL: return "real";
+  case TYPE_COMPLEX: return "complex";
+  case TYPE_DECIMAL: return "decimal";
+  case TYPE_STRING: return "string";
+  case TYPE_MATRIX_REAL: return "matrix";
+  case TYPE_MATRIX_COMPLEX: return "cmatrix";
+  }
+  return "?";
+}
+
+/* The occupied registers as a table: number, type, value (a long value is
+   cut; n rcl view shows a matrix in full). */
+int view_registers(void) {
+  int used = 0;
+  for (int i = 0; i < MAX_REG; i++) used += registers[i].occupied;
+  if (!used) { printf("no register is in use (x n sto stores one)\n"); return 0; }
+  ViewBuf b = {0};
+  char title[96];
+  snprintf(title, sizeof title, "%d of %d registers in use; n rcl view shows a matrix in full", used, MAX_REG);
+  viewbuf_printf(&b, "reg  type     value\n");
+  for (int i = 0; i < MAX_REG; i++) {
+    if (!registers[i].occupied) continue;
+    char val[512];
+    value_preview(&registers[i].value, val, sizeof val, 64);
+    viewbuf_printf(&b, "%3d  %-7s  %s\n", i, type_word(registers[i].value.type), val);
+  }
+  view_show(title, b.s, 1, 5, 8);
+  viewbuf_free(&b);
+  return 0;
+}
+
+static const char regs_help[] =
+  "# MM-41: the registers. One per line:  REG n TYPE value\n"
+  "#   REG 0 REAL 2.5            REG 1 STRING \"text\"         REG 2 COMPLEX (1,2)\n"
+  "#   REG 3 DECIMAL 0.10        REG 4 MATRIX_REAL rows cols v v v ...   (row by row)\n"
+  "#   REG 5 MATRIX_COMPLEX rows cols (re,im) (re,im) ...\n"
+  "# n runs from 0 to 63. Delete a line to clear that register; add one to fill it.\n"
+  "# Lines starting with # are ignored. Save and quit to store them; quit your editor\n"
+  "# with an error (vim :cq) to leave the registers as they were.\n";
+
+/* The registers in your editor, in the form saveregs writes. A text that
+   cannot be read back whole changes nothing and is kept. */
+int edit_registers(void) {
+  char *dir = edit_make_dir("edit regs");
+  if (!dir) return -1;
+  char *path = edit_path(dir, "registers.txt");
+  char *orig = edit_path(dir, "registers-before.txt");
+  int rc = -1;
+  bool keep = false;
+  if (registers_write_file(orig, NULL) == 0 && registers_write_file(path, regs_help) == 0) {
+    int ran = edit_run("edit regs", path);
+    if (ran > 0) { printf("edit regs: the editor reported a failure; nothing was changed\n"); rc = 0; }
+    else if (ran == 0) {
+      int skipped = registers_read_file(path);
+      if (skipped != 0) {
+        long errs = error_count;
+        registers_read_file(orig);               /* as they were */
+        error_count = errs;
+        fprintf(stderr, "  no register was changed; your text is kept in %s\n", path);
+        keep = true;
+      } else {
+        int used = 0;
+        for (int i = 0; i < MAX_REG; i++) used += registers[i].occupied;
+        printf("%d register%s in use\n", used, used == 1 ? "" : "s");
+        rc = 0;
+      }
+    }
+  }
+  unlink(orig);
+  free(orig);
+  edit_cleanup(dir, path, keep);
+  return rc;
 }

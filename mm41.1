@@ -1,4 +1,4 @@
-.TH MM41 1 "November 2026" "MM-41 2.5.1" "User Commands"
+.TH MM41 1 "November 2026" "MM-41 2.6" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -204,6 +204,33 @@ Numerics, Registers, Dates, Time, Workdays, Display, Words, Programs and Session
 copies the item at depth n (0 = top);
 .B n roll
 moves it to the top (1 roll = swap, 2 roll = rot).
+.SS View and edit
+.B view
+shows the top of the stack in full: a matrix as a table with its rows and
+columns numbered from 0, in the display format, through the pager when it
+is taller or wider than the screen (less scrolls a column at a time and,
+from version 600, holds the numbering in place).
+.B view regs
+lists the registers in use,
+.B view words
+your words.
+.B edit
+opens the matrix on top of the stack in your editor
+.RB ( $VISUAL ", " $EDITOR ,
+or vi at a terminal) as a text table, one row per line; saving and quitting
+puts it back,
+.B undo
+restores the old one, and a text that cannot be read back changes nothing
+and is kept in a file.
+.B edit new
+starts a matrix,
+.B edit regs
+opens the registers,
+.B edit words
+all your words and
+.B edit
+.I name
+one word, new or old.
 .SS Registers
 .B value n sto
 stores

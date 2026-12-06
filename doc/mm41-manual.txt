@@ -1,4 +1,4 @@
-MM-41 USER MANUAL, version 2.5.1
+MM-41 USER MANUAL, version 2.6
 
 Type  manual <chapter or word>  at the prompt to open this file there; in the pager, n finds the next match, q returns.
 
@@ -39,8 +39,9 @@ CONTENTS
   7.2  Arithmetic
   7.3  Linear algebra
   7.4  Elements and shape
-  7.5  Reductions and statistics
-  7.6  Polynomials
+  7.5  Looking at a matrix, and editing one
+  7.6  Reductions and statistics
+  7.7  Polynomials
   8  STATISTICS AND SIMULATION
   8.1  Describing a vector
   8.2  Curve fitting and regression
@@ -802,7 +803,63 @@ Indices are 0-based.
     [2 3 $ 1 2 3 4 5 6] 3 2 reshape pm \ | 1 2 | / | 3 4 | / | 5 6 |
     [1 2 $ 1 2] [1 2 $ 3 4] join_v pm  \ | 1 2 | / | 3 4 |
 
-7.5  Reductions and statistics
+7.5  Looking at a matrix, and editing one
+-----------------------------------------
+
+pm prints a matrix and is all a small one needs. view is for the ones that do not fit:
+it shows the matrix on top of the stack as a table with the rows and columns numbered
+from 0 (the numbers get_aij and getcol take), in the display format (setprec, sfs), and
+when the table is taller or wider than the screen it opens it in the pager. With less
+the arrow keys scroll a column or a line at a time, long rows are not wrapped, and from
+version 600 of less the row and column numbers stay in place while the rest moves; q
+returns to the prompt. The matrix stays on the stack.
+
+    [1 2 3.5; 4 5 6] view
+    2 x 3 real matrix, rows and columns numbered from 0
+               0         1         2
+    0   1.000000  2.000000  3.500000
+    1   4.000000  5.000000  6.000000
+
+edit hands the matrix to your own editor—$VISUAL, then $EDITOR, then vi at a terminal—as
+a text table, one row per line, with every number written so that it reads back exactly:
+
+    # MM-41: a 2 x 3 real matrix.
+    # One row per line; numbers separated by spaces, tabs or commas; complex: (re,im).
+    # Change, add or delete rows and columns: every row needs the same count of numbers.
+    # ...
+    1  2  3.5
+    4  5    6
+
+Change numbers, add or delete rows and columns, paste a column from a spreadsheet; when
+you save and quit, the table replaces the matrix on the stack (and undo brings the old
+one back). A number written (re,im) makes the matrix complex. If the text cannot be read
+back—rows of unequal length, something that is not a number—nothing is changed, the
+message names the line, and the text is kept in a file so that the work is not lost.
+Emptying the file, or leaving the editor with an error status (:cq in vim), abandons the
+edit. edit new starts from an empty file and puts a new matrix on the stack.
+
+The same two verbs work on the registers and the words. They are line forms: the word
+after view or edit says what is meant.
+
+  ------------ -------------------------------------------------------------------------------------------------------
+  view         the top of the stack in full (a matrix as a table)
+  view regs    the registers in use: number, type and value (viewregs)
+  view words   your words (listwords)
+  edit         the matrix on top of the stack
+  edit new     a new matrix (editnew)
+  edit regs    the registers, one per line in the form saveregs writes; deleting a line clears a register (editregs)
+  edit words   all your words, one per line, name then body (editwords)
+  edit name    one word, new or old; a module’s word becomes a word of your own that takes its place
+  ------------ -------------------------------------------------------------------------------------------------------
+
+A text of registers or words that cannot be read back whole changes nothing and is kept,
+like a matrix. Edited words live in the session, as words typed at the prompt do;
+savewords keeps them. The editor may be a command with arguments
+(EDITOR="emacsclient -t"); without a terminal and without $EDITOR, edit is an error
+rather than a guess. The browser build has no editor to run and says so; view prints its
+table there.
+
+7.6  Reductions and statistics
 ------------------------------
 
 The c-prefixed commands reduce each column and return a row vector; the r-prefixed ones
@@ -815,7 +872,7 @@ cumprod_r and cumprod_c in the std module do the same for products.
     [2 2 $ 1 2 3 4] rsum pm        \ | 3 | / | 7 |
     [2 2 $ 1 2 3 4] cvar pm        \ | 2 2 |
 
-7.6  Polynomials
+7.7  Polynomials
 ----------------
 
 A polynomial is a vector of coefficients, highest degree first, as in Matlab. pval
@@ -1303,7 +1360,8 @@ register number last:
 
 sto_add, sto_sub, sto_mul and sto_div (in the std module) are the HP storage arithmetic:
 5 0 sto_add adds 5 to register 0. saveregs and loadregs write and read registers.txt in
-the configuration directory; clregs empties all registers.
+the configuration directory; clregs empties all registers. view regs lists the registers
+in use with their values and edit regs opens them in your editor (Section 7.5).
 
 Registers are the natural way to pass parameters to a word used in a numerical method
 (Section 15): the word reads the parameter with rcl and you change it with sto between
@@ -1386,7 +1444,9 @@ savewords writes all your words to user_words.txt in the configuration directory
 name body per line, and they are loaded automatically at the next start; loadwords
 reloads the file by hand. The file is plain text and you may edit it: forward references
 are fine (it is loaded in two passes), comments start with \, and a line that fails to
-compile is reported with its line number and skipped.
+compile is reported with its line number and skipped. edit words opens the words of the
+session in your editor in the same form, and edit name one of them, which is the
+comfortable way to change a long definition (Section 7.5).
 
 14.4  Words from modules
 ------------------------
@@ -2050,9 +2110,9 @@ user would call a feature is a module alongside it. modules shows what is plugge
 
     MM-41>> modules
     module       version  words  summary
-    core         2.2         91  arithmetic, functions, logic, the stack, words and the session
+    core         2.6         96  arithmetic, functions, logic, the stack, words and the session
     decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
-    finance      1.1         35  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts
+    finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
     complex      1.0          7  complex numbers: parts, argument, conjugate, construction
     special      1.1         24  gamma, beta, the normal distribution, error, Bessel, Airy, elliptic, zeta and more
     stat         1.0         27  descriptive statistics, curve fitting, regression, t/chi-square/F/binomial/Poisson distributions
@@ -2064,7 +2124,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
     matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
     numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
     strings      1.0          7  string construction and manipulation
-    registers    1.0          7  64 storage registers of any type
+    registers    1.1          9  64 storage registers of any type, with a table view and editing in your editor
     dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
     programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
     std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
@@ -2338,9 +2398,9 @@ the display skins; 1.7 the survival and income modules and the bracket-only matr
 literal; 1.8 reading tables from files and fitting published life tables and income
 shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help
 with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the
-browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic). Every MM-15
-command, word and program runs unchanged, with one exception noted below. What is
-different:
+browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit.
+Every MM-15 command, word and program runs unchanged, with one exception noted below.
+What is different:
 
 -   The binary is mm41, the configuration directory ~/.config/mm41/. Copy
     user_words.txt, registers.txt and config.txt across from mm_15 if you want them.

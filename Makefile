@@ -158,6 +158,7 @@ test: asan examples/modules/hello/hello.so
 	@bash tests/run_tests.sh
 	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_golden.sh bin/asan/mm41
 	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_scripts.sh bin/asan/mm41
+	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_edit.sh bin/asan/mm41
 	@ASAN_OPTIONS=detect_leaks=0 ./bin/asan/mm41 --tutor-check >/dev/null 2>&1 && echo "tutor: every lesson holds" || { ./bin/asan/mm41 --tutor-check 2>&1 | grep -E '^(chapter|tutor:)'; exit 1; }
 
 golden: all examples/modules/hello/hello.so

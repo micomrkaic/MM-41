@@ -35,7 +35,7 @@ MM-41>> 2 setprec clrtvm 360 n 0.5 i% 300000 pv 0 fv ?pmt
 [5] 𝔻 : -1798.65
 MM-41>> modules
 module       version  words  summary
-core         2.4         91  arithmetic, functions, logic, the stack, words and the session
+core         2.6         96  arithmetic, functions, logic, the stack, words and the session
 decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
 finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
 complex      1.0          7  complex numbers: parts, argument, conjugate, construction
@@ -49,7 +49,7 @@ plot         1.0         25  graphs in the terminal: lines, points, steps, bars,
 matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
 strings      1.0          7  string construction and manipulation
-registers    1.0          7  64 storage registers of any type
+registers    1.1          9  64 storage registers of any type, with a table view and editing in your editor
 dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
 programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
 std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
@@ -63,6 +63,10 @@ for one command in full (what it takes, what it leaves, its example run),
 `help finance`, …), `help holiday` to search, `listfcns` and `modules`;
 `manual` opens the user manual in the pager, `manual survival` at that
 chapter, `manual npv` at the first mention (`n` next, `q` back).
+`view` shows a matrix as a numbered table (through the pager when it is
+larger than the screen) and `edit` opens it in your own editor as a text
+table; `view regs`, `edit regs`, `edit words` and `edit <name>` do the same
+for the registers and the words.
 `skin hp41`, `skin hp12c` or `skin hp48` draws the stack as that calculator's
 display would have (twelve-character LCD with annunciators, seven-segment,
 the 48's screen; `skin hp48px` the 48 as a dot matrix); `skin plain` is

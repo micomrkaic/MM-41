@@ -39,6 +39,7 @@ void help_menu(void) {
   printf("    Comments start with \\ or #.  undo restores the stack before the previous line.\n");
   subtitle("Stack");
   printf("    dup drop swap over nip tuck  n pick  n roll  depth  clst  ps  print  pm\n");
+  printf("    view  (a matrix as a numbered table, paged)  view regs     edit  (in $EDITOR)  edit new|regs|words|<name>\n");
   printf("    n setprec  sfs  skin plain|hp41|hp12c|hp48|hp48px (draw the stack as that calculator's display)\n");
   printf("    manual  manual <chapter>  manual <word>     the user manual in the pager (n next match, q back)\n");
   printf("    tutor  (a tour you type along with; tutor <n>, tutor list)   examples <n>  (a chapter as a cookbook)\n");
@@ -379,6 +380,7 @@ static bool example_is_safe(const Op *op, const Module *m) {
                                  "clrtvm", "tvm", "amort", "amortm", "decimal", "binary", "setprec", "seed",
                                  "savestack", "loadstack", "eval", "exec", "run", "batch", "today", "now",
                                  "time", "runsw", "stopsw", "rclsw", "clrsw",
+                                 "view", "viewregs", "edit", "editnew", "editwords", "editword", "editregs",
                                  "usehol", "sethol", "clrhol", "load", "use", "unuse" };
   for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
   for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;

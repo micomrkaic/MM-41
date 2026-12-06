@@ -1,5 +1,34 @@
 # MM-41 changes
 
+## MM-41 2.6
+
+- **`view`.** The top of the stack in full: a matrix as a table with its
+  rows and columns numbered from 0, in the display format (`setprec`,
+  `sfs`). When the table is taller or wider than the screen it opens in
+  the pager; `less` scrolls sideways a column at a time instead of
+  wrapping, shows the size as its prompt and, from version 600, holds the
+  row and column numbers in place. `view regs` (`viewregs`) lists the
+  registers in use with type and value; `view words` is `listwords`.
+- **`edit`.** The matrix on top of the stack in your own editor
+  (`$VISUAL`, `$EDITOR`, `vi` at a terminal) as a text table, one row per
+  line, every number written so that it reads back exactly. Change
+  numbers, add or delete rows and columns, write `(re,im)` for a complex
+  entry; save and quit and the table replaces the matrix (`undo` restores
+  it). `edit new` starts a matrix from an empty file. `edit regs`
+  (`editregs`) opens the registers one per line in the form `saveregs`
+  writes; `edit words` (`editwords`) all your words; `edit <name>` one
+  word, new or old.
+- An edit never half-applies: a text that cannot be read back (rows of
+  unequal length, something that is not a number, a word that does not
+  compile, a register line that makes no sense) changes nothing, the
+  message names the line, and the text is kept in a file. An emptied file
+  or an editor that exits with an error abandons the edit. Without a
+  terminal and without `$EDITOR`, `edit` is an error.
+- Neither is a second user interface: the pager and the editor are the
+  ones you already have, everything stays line-oriented, and
+  `tests/run_edit.sh` drives every path with a script as the editor. The
+  browser build has no editor and says so; `view` prints there.
+
 ## MM-41 2.5.1
 
 - **Time strings in the time arithmetic.** `hr`, `hms+`, `hms-` and

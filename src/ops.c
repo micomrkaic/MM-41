@@ -28,6 +28,7 @@
 #include "skins.h"
 #include "manual.h"
 #include "tutor.h"
+#include "viewedit.h"
 #include "module.h"
 #include "dec_ops.h"
 #include "decimal.h"
@@ -436,6 +437,11 @@ static const Op core_table[] = {
   { "env", 1, op_env, "Session", "\"name\" -- \"value\"", "the value of an environment variable; an error if it is not set", "\"HOME\" env" },
   { "tutor", 0, op_tutor, "Session", "--", "the tutorial: a book of lessons you type along with; shows a passage and a line to type, checks the stack, moves on (skip, back, again, q leaves; progress is kept in config.txt). tutor <n> or tutor <title> opens a chapter, tutor list the chapters, tutor reset forgets the progress", "tutor" },
   { "examples", 0, op_examples, "Session", "--", "the tutorial as a cookbook: examples lists the chapters, examples <n> or examples <title> prints one with every line and its result (examples all: the whole book)", "examples" },
+  { "view", 0, op_view, "Session", "x -- x", "show the top of the stack in full: a matrix as a table with its rows and columns numbered (from 0, as get_aij counts), in the display format (setprec, sfs), through the pager when it is taller or wider than the screen (less scrolls sideways and holds the numbering in place). At the prompt, view regs shows the registers and view words the words", "[1 2; 3 4] view" },
+  { "edit", 0, op_edit, "Session", "M -- M'", "the matrix on top of the stack in your editor ($VISUAL, $EDITOR; vi at a terminal if neither is set) as a text table, one row per line: change numbers, add or delete rows and columns, save and quit to put it back. At the prompt: edit new starts a matrix from nothing, edit regs opens the registers, edit words all your words, edit <name> one word (new or old). A text that cannot be read back changes nothing and is kept", "edit" },
+  { "editnew", 0, op_editnew, "Session", "-- M", "a new matrix typed in your editor, one row per line (at the prompt: edit new)", "editnew" },
+  { "editwords", 0, op_editwords, "Words", "--", "all your words in your editor, one per line, name then body; saving and quitting defines them (at the prompt: edit words). A text with a word that does not compile changes nothing and is kept", "editwords" },
+  { "editword", 1, op_editword, "Words", "\"name\" --", "one word in your editor, new or old; a module's word becomes a word of your own that takes its place (at the prompt: edit <name>)", "\"hyp\" editword" },
   { "manual", 0, op_manual, "Session", "--", "open the user manual in the pager ($PAGER, less or more); at the prompt, manual <chapter>, manual 9.3 or manual <word> opens it there (n for the next match, q to return)", "manual" },
   { "usage", 1, op_usage, "Session", "\"name\" --", "show the stack picture, description and example of a command, or a word's definition", "\"sin\" usage" },
   { "listfcns", 0, op_listfcns, "Session", "--", "list all commands by category", "listfcns" },

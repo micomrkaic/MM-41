@@ -3,8 +3,8 @@
      1  The stack                                8 steps
      2  Numbers and functions                    9 steps
      3  Your own words                           8 steps
-     4  Registers and strings                    7 steps
-     5  Matrices                                 8 steps
+     4  Registers and strings                    8 steps
+     5  Matrices                                 10 steps
      6  Numerical methods                        8 steps
      7  Finance                                  9 steps
      8  Dates and workdays                       8 steps
@@ -124,7 +124,8 @@ came from modules, listwords your own.
 
 Your words vanish when you quit unless you save them: savewords writes them to
 user_words.txt in the config directory, which is loaded at startup. "hyp" delword
-removes one, clrwords all of them. A whole family of related words belongs in a word
+removes one, clrwords all of them. A long definition is easier to change in an editor
+than to retype: edit hyp opens that word in yours ($EDITOR), edit words all of them. A whole family of related words belongs in a word
 module: a text file name.mm in ~/.config/mm41/modules/, one word per line, loaded with
 use name. help modules explains the format.
 

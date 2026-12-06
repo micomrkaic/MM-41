@@ -105,6 +105,11 @@ static char **argument_completion(const char *word, size_t wl, const char *text,
     for (int i = 0; i < nt; i++) { add_name(titles[i]); free(titles[i]); }
   } else if (!strncmp(word, "skin", wl) && wl == 4) {
     for (int i = 0; i < SKIN_COUNT; i++) add_name(skin_name(i));
+  } else if (!strncmp(word, "view", wl) && wl == 4) {
+    add_name("regs"); add_name("words");
+  } else if (!strncmp(word, "edit", wl) && wl == 4) {
+    add_name("regs"); add_name("words"); add_name("new");
+    for (int i = 0; i < word_count; i++) add_name(words[i].name);
   } else if ((!strncmp(word, "tutor", wl) && wl == 5) || (!strncmp(word, "examples", wl) && wl == 8)) {
     char *titles[64]; int nt = tutor_titles(titles, 64);
     for (int i = 0; i < nt; i++) { add_name(titles[i]); free(titles[i]); }

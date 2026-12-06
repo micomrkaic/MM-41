@@ -38,6 +38,10 @@ void init_registers(void);
 void free_all_registers(void);
 void load_registers_from_file(const char* filename);
 void save_registers_to_file(const char* filename);
+int  registers_write_file(const char* filename, const char *heading);   /* 0 on success */
+int  registers_read_file(const char* filename);                         /* lines skipped, -1 if it cannot be opened */
+int  view_registers(void);                                              /* view regs */
+int  edit_registers(void);                                              /* edit regs */
 void find_first_free_register(Stack *stack);
 #endif //REGISTERS_H
 

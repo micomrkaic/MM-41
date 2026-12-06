@@ -149,7 +149,7 @@ def run(binary, lines, timeout, prepare=None, flags=("-n", "-q")):
         script.write_text("\n".join(lines) + "\n", encoding="utf-8")
         if prepare:
             prepare(binary, pathlib.Path(tmp))
-        env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp + "/cfg", LC_ALL="C.UTF-8", PAGER="cat", TERM="dumb",
+        env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp + "/cfg", LC_ALL="C.UTF-8", PAGER="cat", EDITOR="true", VISUAL="true", TERM="dumb",
                    ASAN_OPTIONS="detect_leaks=1:abort_on_error=0:exitcode=99:allocator_may_return_null=1:max_allocation_size_mb=64",
                    UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=0")
         try:

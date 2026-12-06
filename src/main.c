@@ -182,9 +182,38 @@ static void shutdown(Stack *stack, Stack *old_stack) {
    -- is evaluated as written. */
 static const char *const bare_name_words[] = { "use", "unuse", "load", "run", "batch", "usehol", "usetax", "taxfile", "filing", "skin", NULL };
 
+/* view regs, view words, edit regs, edit words, edit new, edit <name>: the
+   one word after view or edit says what, and the line becomes the command
+   that does it. edit followed by a built-in command (edit pm) is left as two
+   commands. */
+static const char *view_edit_form(const char *p, char *out, size_t cap) {
+  bool edit = strncmp(p, "edit", 4) == 0;
+  if (!edit && strncmp(p, "view", 4) != 0) return NULL;
+  if (p[4] != ' ' && p[4] != '\t') return NULL;
+  const char *a = p + 4;
+  while (*a == ' ' || *a == '\t') a++;
+  const char *e = a;
+  while (*e && *e != ' ' && *e != '\t') e++;
+  const char *rest = e;
+  while (*rest == ' ' || *rest == '\t') rest++;
+  if (e == a || *rest != '\0') return NULL;               /* nothing, or more than one word */
+  char arg[MAX_WORD_NAME + 1];
+  if ((size_t)(e - a) >= sizeof arg) return NULL;
+  memcpy(arg, a, (size_t)(e - a)); arg[e - a] = '\0';
+  if (!strcmp(arg, "regs") || !strcmp(arg, "registers")) { snprintf(out, cap, edit ? "editregs" : "viewregs"); return out; }
+  if (!strcmp(arg, "words")) { snprintf(out, cap, edit ? "editwords" : "listwords"); return out; }
+  if (!edit) return NULL;
+  if (!strcmp(arg, "new")) { snprintf(out, cap, "editnew"); return out; }
+  if (!(isalpha((unsigned char)arg[0]) || arg[0] == '_') || strchr(arg, '"') || is_function_name(arg)) return NULL;
+  snprintf(out, cap, "\"%s\" editword", arg);
+  return out;
+}
+
 static const char *bare_name_form(const char *line, char *out, size_t cap) {
   const char *p = line;
   while (*p == ' ' || *p == '\t') p++;
+  const char *ve = view_edit_form(p, out, cap);
+  if (ve) return ve;
   for (int i = 0; bare_name_words[i]; i++) {
     size_t wl = strlen(bare_name_words[i]);
     if (strncmp(p, bare_name_words[i], wl) != 0 || (p[wl] != ' ' && p[wl] != '\t')) continue;

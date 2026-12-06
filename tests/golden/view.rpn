@@ -1,0 +1,16 @@
+# view: a matrix as a table with its rows and columns numbered; the registers; other items in full
+[1 2 3; 4 5 6] view
+[1.5 2; -3 4e10] view
+3 setprec view 6 setprec
+clst [1 2; 3 4] (0,1) * view
+clst 42 seed 12 3 randn view
+clst 3.25 view "a string" view
+clst view
+view regs
+2.5 0 sto "MM-41" 1 sto (1,2) 2 sto 0.10d 3 sto [1 2; 3 4] 5 sto 1 1 40 rrange 6 sto
+view regs
+: double 2 * ;
+view words
+\ view followed by a command is two commands
+clst [1 2; 3 4]
+view det

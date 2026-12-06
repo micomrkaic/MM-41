@@ -104,6 +104,12 @@ vector) · `cumsum_r cumsum_c` · `roots pval` (coefficients highest degree firs
 
 `scon` · `s start end substr` · `s2u s2l slen srev int2str` · `"1 2 +" eval`.
 `x n sto` · `n rcl` · `pr ffr saveregs loadregs clregs` (64 registers, any type).
+`view` — the top of the stack in full, a matrix as a table with rows and columns
+numbered from 0, paged when larger than the screen (less scrolls sideways) ·
+`view regs` · `view words`. `edit` — the matrix on top in `$VISUAL`/`$EDITOR`
+as a text table, read back on save and quit (`undo` restores; a text that
+cannot be read changes nothing and is kept) · `edit new` · `edit regs` ·
+`edit words` · `edit <name>`.
 Dates are `"d.m.yyyy"`: `today now dateplus ddays dow edmy num2date days2eoy
 tz_offset` · `date lat lon zone sunrise|sunset|dawn|dusk` (zone: IANA name or
 UTC offset). Times in H.MMSS as on the HP-41 (1.3045 = 1 h 30 min 45 s):

@@ -484,6 +484,19 @@ static int load_table(const char *path, bool is_macro, bool quiet_if_missing) {
 }
 
 int load_words_from_file(void)  { return load_table(WORDS_PATH, false, false); }
+
+/* For edit words: the user words to a file of your choosing, with a heading
+   of comment lines, and back. words_read_file replaces the user words and
+   returns 0 only if every line was a word that compiled. */
+int words_write_file(const char *path, const char *heading) {
+  FILE *f = fopen(path, "w");
+  if (!f) return mm_perror(path);
+  if (heading) fputs(heading, f);
+  for (int i = 0; i < word_count; i++) fprintf(f, "%s %s\n", words[i].name, words[i].body);
+  if (fclose(f) != 0) return mm_perror(path);
+  return 0;
+}
+int words_read_file(const char *path) { return load_table(path, false, false); }
 int autoload_words(void)        { return load_table(WORDS_PATH, false, true); }
 
 /* ======================= word modules ======================= */
