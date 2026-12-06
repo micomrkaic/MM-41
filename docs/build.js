@@ -1,1 +1,1 @@
-window.MM41_BUILD = { version: "2.5.1", id: "4c9f40c477d3" };
+window.MM41_BUILD = { version: "2.6", id: "5a2cada5400c" };
