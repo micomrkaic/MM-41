@@ -24,6 +24,7 @@
    no editor to run. */
 
 #define _POSIX_C_SOURCE 200809L
+#define _DARWIN_C_SOURCE            /* macOS: mkdtemp and the window size are not shown to plain POSIX */
 #include "viewedit.h"
 #include "errors.h"
 #include "globals.h"
