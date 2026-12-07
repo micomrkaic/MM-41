@@ -57,7 +57,7 @@
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
-\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.6}
+\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.6.1}
 \author{Mico Mrkaic}
 \date{November 2026}
 
@@ -611,12 +611,13 @@ Indices are 0-based.
 \begin{rpn}
 # MM-41: a 2 x 3 real matrix.
 # One row per line; numbers separated by spaces, tabs or commas; complex: (re,im).
+# The calculator's own form, [1 2 3; 4 5 6], is read as well.
 # Change, add or delete rows and columns: every row needs the same count of numbers.
 # ...
 1  2  3.5
 4  5    6
 \end{rpn}
-Change numbers, add or delete rows and columns, paste a column from a spreadsheet; when you save and quit, the table replaces the matrix on the stack (and \cmd{undo} brings the old one back). A number written \code{(re,im)} makes the matrix complex. If the text cannot be read back---rows of unequal length, something that is not a number---nothing is changed, the message names the line, and the text is kept in a file so that the work is not lost. Emptying the file, or leaving the editor with an error status (\code{:cq} in vim), abandons the edit. \code{edit new} starts from an empty file and puts a new matrix on the stack.
+Change numbers, add or delete rows and columns, paste a column from a spreadsheet; when you save and quit, the table replaces the matrix on the stack (and \cmd{undo} brings the old one back). A number written \code{(re,im)} makes the matrix complex. The text may also be written the way a matrix is typed at the prompt, \code{[1 2 3; 4 5 6]}: with a bracket anywhere in it, the brackets are punctuation and a semicolon ends a row. The entries are numbers only---no words such as \code{pi}, no arithmetic. If the text cannot be read back---rows of unequal length, something that is not a number---nothing is changed, the message names the line, and the text is kept in a file so that the work is not lost. Emptying the file, or leaving the editor with an error status (\code{:cq} in vim), abandons the edit. \code{edit new} starts from an empty file and puts a new matrix on the stack.
 
 The same two verbs work on the registers and the words. They are line forms: the word after \cmd{view} or \cmd{edit} says what is meant.
 \begin{center}
@@ -1936,7 +1937,7 @@ The following words are loaded from \code{modules/std.mm} in the configuration d
 \section{Coming from MM-15, MM-14, MM-11 or MM-B1}
 \label{app:changes}
 
-MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
+MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor). Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
 \begin{itemize}
   \item The binary is \code{mm41}, the configuration directory \code{\textasciitilde/.config/mm41/}. Copy \code{user\_words.txt}, \code{registers.txt} and \code{config.txt} across from \code{mm\_15} if you want them.
   \item \code{predefined\_macros.txt} is now the word module \code{modules/std.mm} and is installed there; the old file is not read. Your own additions belong in \code{user\_words.txt} or in a module of your own.

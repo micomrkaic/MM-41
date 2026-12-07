@@ -107,7 +107,7 @@ vector) · `cumsum_r cumsum_c` · `roots pval` (coefficients highest degree firs
 `view` — the top of the stack in full, a matrix as a table with rows and columns
 numbered from 0, paged when larger than the screen (less scrolls sideways) ·
 `view regs` · `view words`. `edit` — the matrix on top in `$VISUAL`/`$EDITOR`
-as a text table, read back on save and quit (`undo` restores; a text that
+as a text table (or in the prompt's own form, `[1 2; 3 4]`), read back on save and quit (`undo` restores; a text that
 cannot be read changes nothing and is kept) · `edit new` · `edit regs` ·
 `edit words` · `edit <name>`.
 Dates are `"d.m.yyyy"`: `today now dateplus ddays dow edmy num2date days2eoy

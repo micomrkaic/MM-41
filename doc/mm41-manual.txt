@@ -1,4 +1,4 @@
-MM-41 USER MANUAL, version 2.6
+MM-41 USER MANUAL, version 2.6.1
 
 Type  manual <chapter or word>  at the prompt to open this file there; in the pager, n finds the next match, q returns.
 
@@ -825,6 +825,7 @@ a text table, one row per line, with every number written so that it reads back 
 
     # MM-41: a 2 x 3 real matrix.
     # One row per line; numbers separated by spaces, tabs or commas; complex: (re,im).
+    # The calculator's own form, [1 2 3; 4 5 6], is read as well.
     # Change, add or delete rows and columns: every row needs the same count of numbers.
     # ...
     1  2  3.5
@@ -832,11 +833,14 @@ a text table, one row per line, with every number written so that it reads back 
 
 Change numbers, add or delete rows and columns, paste a column from a spreadsheet; when
 you save and quit, the table replaces the matrix on the stack (and undo brings the old
-one back). A number written (re,im) makes the matrix complex. If the text cannot be read
-back—rows of unequal length, something that is not a number—nothing is changed, the
-message names the line, and the text is kept in a file so that the work is not lost.
-Emptying the file, or leaving the editor with an error status (:cq in vim), abandons the
-edit. edit new starts from an empty file and puts a new matrix on the stack.
+one back). A number written (re,im) makes the matrix complex. The text may also be
+written the way a matrix is typed at the prompt, [1 2 3; 4 5 6]: with a bracket anywhere
+in it, the brackets are punctuation and a semicolon ends a row. The entries are numbers
+only—no words such as pi, no arithmetic. If the text cannot be read back—rows of unequal
+length, something that is not a number—nothing is changed, the message names the line,
+and the text is kept in a file so that the work is not lost. Emptying the file, or
+leaving the editor with an error status (:cq in vim), abandons the edit. edit new starts
+from an empty file and puts a new matrix on the stack.
 
 The same two verbs work on the registers and the words. They are line forms: the word
 after view or edit says what is meant.
@@ -2398,9 +2402,9 @@ the display skins; 1.7 the survival and income modules and the bracket-only matr
 literal; 1.8 reading tables from files and fitting published life tables and income
 shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help
 with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the
-browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit.
-Every MM-15 command, word and program runs unchanged, with one exception noted below.
-What is different:
+browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit
+(2.6.1: the bracket form in the editor). Every MM-15 command, word and program runs
+unchanged, with one exception noted below. What is different:
 
 -   The binary is mm41, the configuration directory ~/.config/mm41/. Copy
     user_words.txt, registers.txt and config.txt across from mm_15 if you want them.

@@ -1,5 +1,15 @@
 # MM-41 changes
 
+## MM-41 2.6.1
+
+- **`edit` reads the calculator's own matrix form.** Typing `[1 2 3]` or
+  `[1 2; 3 4]` into the editor, as one would at the prompt, was refused as
+  "not a number". With a bracket anywhere in the text the brackets are
+  now punctuation and a semicolon ends a row; without one a semicolon
+  still separates numbers, as in a table pasted from a spreadsheet. The
+  instructions at the top of the file say so, and the message for a word
+  or an expression in the table says that entries are numbers only.
+
 ## MM-41 2.6
 
 - **`view`.** The top of the stack in full: a matrix as a table with its

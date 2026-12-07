@@ -342,6 +342,7 @@ static void exact_cell(char *buf, size_t n, const gsl_matrix *mr, const gsl_matr
 
 static const char matrix_help[] =
   "# One row per line; numbers separated by spaces, tabs or commas; complex: (re,im).\n"
+  "# The calculator's own form, [1 2 3; 4 5 6], is read as well.\n"
   "# Change, add or delete rows and columns: every row needs the same count of numbers.\n"
   "# Lines starting with # are ignored. Save and quit to put the matrix on the stack;\n"
   "# empty the file, or quit your editor with an error (vim :cq), to leave things as they were.\n";
@@ -378,6 +379,8 @@ static int write_matrix_file(const char *path, const gsl_matrix *mr, const gsl_m
 
 /* Read the table back. 0 and *re (and *im if any number was complex) on
    success; 1 if the file holds no numbers; -1 with the error reported. */
+static bool read_was_literal;      /* the last text read used the bracket form, which readmat does not know */
+
 static int read_matrix_file(const char *what, const char *path, gsl_matrix **out_r, gsl_matrix_complex **out_c) {
   *out_r = NULL; *out_c = NULL;
   FILE *f = fopen(path, "r");
@@ -388,6 +391,25 @@ static int read_matrix_file(const char *what, const char *path, gsl_matrix **out
   char *line = NULL; size_t lcap = 0;
   long lineno = 0;
   int rc = 0;
+  /* The calculator's own way of writing a matrix, [1 2 3; 4 5 6], is what a
+     hand goes to first, so it is read too: with a bracket anywhere in the
+     text the brackets are punctuation and a semicolon ends a row. Without
+     one a semicolon separates numbers, as in a table from a spreadsheet. */
+  bool literal = false;
+  read_was_literal = false;
+  while (getline(&line, &lcap, f) != -1) {
+    const char *p = line;
+    while (*p == ' ' || *p == '\t') p++;
+    if (*p != '#' && (strchr(p, '[') || strchr(p, ']'))) { literal = true; break; }
+  }
+  read_was_literal = literal;
+  rewind(f);
+#define END_ROW() do { \
+    if (k > 0) { \
+      if (cols == 0) cols = k; \
+      else if (k != cols) rc = mm_error("%s: line %ld: a row of %zu number%s, the first row has %zu", what, lineno, k, k == 1 ? "" : "s", cols); \
+      rows++; k = 0; \
+    } } while (0)
   while (rc == 0 && getline(&line, &lcap, f) != -1) {
     lineno++;
     char *p = line;
@@ -395,8 +417,11 @@ static int read_matrix_file(const char *what, const char *path, gsl_matrix **out
     if (*p == '#' || *p == '\0' || *p == '\n' || *p == '\r') continue;
     size_t k = 0;
     for (;;) {
-      while (*p && (isspace((unsigned char)*p) || *p == ',' || *p == ';')) p++;
-      if (!*p) break;
+      while (*p && (isspace((unsigned char)*p) || *p == ',' || *p == ';' || (literal && (*p == '[' || *p == ']')))) {
+        if (literal && *p == ';') { END_ROW(); if (rc != 0) break; }
+        p++;
+      }
+      if (rc != 0 || !*p) break;
       double a = 0, b = 0;
       char *end;
       if (*p == '(') {
@@ -412,11 +437,11 @@ static int read_matrix_file(const char *what, const char *path, gsl_matrix **out
         any_complex = true;
       } else {
         a = strtod(p, &end);
-        if (end == p || (*end && !isspace((unsigned char)*end) && *end != ',' && *end != ';')) {
+        if (end == p || (*end && !isspace((unsigned char)*end) && *end != ',' && *end != ';' && !(literal && (*end == ']' || *end == '[')))) {
           char word[24]; int wl = 0;
-          while (p[wl] && !isspace((unsigned char)p[wl]) && wl < 20) { word[wl] = p[wl]; wl++; }
+          while (p[wl] && !isspace((unsigned char)p[wl]) && !(literal && (p[wl] == ']' || p[wl] == ';')) && wl < 20) { word[wl] = p[wl]; wl++; }
           word[wl] = '\0';
-          rc = mm_error("%s: line %ld: '%s' is not a number", what, lineno, word);
+          rc = mm_error("%s: line %ld: '%s' is not a number (numbers only: no words, no arithmetic)", what, lineno, word);
           break;
         }
       }
@@ -429,11 +454,9 @@ static int read_matrix_file(const char *what, const char *path, gsl_matrix **out
       re[n] = a; im[n] = b; n++; k++;
       p = end;
     }
-    if (rc != 0 || k == 0) continue;
-    if (cols == 0) cols = k;
-    else if (k != cols) rc = mm_error("%s: line %ld has %zu number%s, the first row has %zu", what, lineno, k, k == 1 ? "" : "s", cols);
-    rows++;
+    if (rc == 0) END_ROW();
   }
+#undef END_ROW
   free(line);
   fclose(f);
   if (rc == 0 && n == 0) rc = 1;
@@ -474,7 +497,8 @@ static int edit_matrix(Stack *stack, const char *what, bool have_one) {
   gsl_matrix *nr; gsl_matrix_complex *nc;
   int rc = read_matrix_file(what, path, &nr, &nc);
   if (rc < 0) {
-    fprintf(stderr, "  nothing was changed; your text is kept in %s\n  (put it right and \"%s\" readmat reads it)\n", path, path);
+    fprintf(stderr, "  nothing was changed; your text is kept in %s\n", path);
+    if (!read_was_literal) fprintf(stderr, "  (put it right and \"%s\" readmat reads it)\n", path);
     edit_cleanup(dir, path, true);
     return -1;
   }

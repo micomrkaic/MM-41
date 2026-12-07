@@ -50,6 +50,18 @@ S
 ed newmat   <<'S'
 printf '1, 2\n3, 4\n' >> "$1"
 S
+ed literal  <<'S'
+echo "[1 2 3]" >> "$1"
+S
+ed literal2 <<'S'
+printf '[1.5 2; 3 4;\n 5 6]\n' >> "$1"
+S
+ed litbad   <<'S'
+echo "[1 2; 3 pi]" >> "$1"
+S
+ed semis    <<'S'
+printf '1;2;3\n4;5;6\n' >> "$1"
+S
 ed show     <<'S'
 grep -v '^#' "$1"
 S
@@ -83,13 +95,13 @@ check "the text as written" show   0 "  1    2
 4.5  0.1
 1.000000 2.000000
 4.500000 0.100000" '[1 2; 4.5 0.1] edit .'
-check "ragged rows"        ragged  1 'Error: edit: line 8 has 2 numbers, the first row has 3
+check "ragged rows"        ragged  1 'Error: edit: line 9: a row of 2 numbers, the first row has 3
   nothing was changed; your text is kept in TMP/matrix.txt
   (put it right and "TMP/matrix.txt" readmat reads it)
 1.000000 2.000000 3.000000
 4.000000 5.000000 6.000000' '[1 2 3; 4 5 6] edit
 .'
-check "not a number"       word    1 "Error: edit: line 8: 'x' is not a number
+check "not a number"       word    1 "Error: edit: line 9: 'x' is not a number (numbers only: no words, no arithmetic)
   nothing was changed; your text is kept in TMP/matrix.txt
   (put it right and \"TMP/matrix.txt\" readmat reads it)
 1.000000" '[1 2 3; 4 5 6] edit
@@ -108,6 +120,19 @@ depth .'
 check "not a matrix"       nothing 1 "Error: edit: the top of the stack is not a matrix (edit new starts one; edit regs, edit words, edit <name>)" '3 edit'
 check "edit new"           newmat  0 "1.000000 2.000000
 3.000000 4.000000" 'edit new
+.'
+check "the calculator's own form" literal 0 "1.000000 2.000000 3.000000" 'edit new
+.'
+check "its rows by semicolon" literal2 0 "1.500000 2.000000
+3.000000 4.000000
+5.000000 6.000000" 'edit new
+.'
+check "a word in that form" litbad 1 "Error: edit new: line 7: 'pi' is not a number (numbers only: no words, no arithmetic)
+  nothing was changed; your text is kept in TMP/matrix.txt
+0.000000" 'edit new
+depth .'
+check "semicolons between columns" semis 0 "1.000000 2.000000 3.000000
+4.000000 5.000000 6.000000" 'edit new
 .'
 check "undo after edit"    addrow  0 "1.000000 2.000000 3.000000" '[1 2 3]
 edit
@@ -158,8 +183,8 @@ check "an old word"        show    0 "double 2 *
 10.000000" ': double 2 * ;
 edit double
 5 double .'
-left=$(ls -d "$TMP"/mm41-* 2>/dev/null | wc -l | tr -d ' ')   # four texts were kept on purpose; nothing else may stay
-if [ "$left" = 4 ]; then pass=$((pass+1)); echo "PASS temporary files removed"
-else fail=$((fail+1)); echo "FAIL temporary files: $left directories left in $TMP, wanted the 4 kept texts"; fi
+left=$(ls -d "$TMP"/mm41-* 2>/dev/null | wc -l | tr -d ' ')   # five texts were kept on purpose; nothing else may stay
+if [ "$left" = 5 ]; then pass=$((pass+1)); echo "PASS temporary files removed"
+else fail=$((fail+1)); echo "FAIL temporary files: $left directories left in $TMP, wanted the 5 kept texts"; fi
 echo "edit: $pass passed, $fail failed"
 [ "$fail" = 0 ]
