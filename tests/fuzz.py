@@ -67,7 +67,9 @@ MATRICES = ["[1 1 $ 5]", "[2 2 $ 1 2 3 4]", "[2 2 $ 4 7 2 6]", "[3 1 $ 1 2 3]", 
             "[2 2 $ (1,1) (0,2) (3,0) (1,-1)]", "[2 2 $ 1 2 3]", "[0 0 $ ]", "[2 2 $ 1 2 3 4 5]", "[-1 2 $ 1 2]", "[2 2 $ nan 1 1 inf]",
             "[1 1 $ 0]", "[4 2 $ 1 2 2 4 3 5 4 9]", "[6 1 $ 2 3 5 7 11 13]", "[1 2 $ 1e300 1e300]", "[10 10 $ 1]", "[2 2 $ 1e-300 0 0 1e-300]"]
 WORDS = [": w1 dup * ;", ": w2 1 + ;", ": w3 drop ;", ": w4 w4 ;", ": w5 2 / ;", ": w6 swap ;", ": w7 dup dup dup ;", ": w8 ;",
-         ": w9 0 / ;", ": wa sin ;", ": wb + ;", ": wc 1 0 rcl + ;"]
+         ": w9 0 / ;", ": wa sin ;", ": wb + ;", ": wc 1 0 rcl + ;",
+         # definitions over lines: one opened and not closed, the line that closes it, a stray one
+         ": wd dup   \\ opened", "* ;", ";", ": we [1 2;", "3 4] det ; \\ done", ": wf \"rate\" rcl 2 * ;", '1.5 "rate" sto', '"rate" clreg']
 TOKENS = ["@w1", "@w2", "@w3", "@w4", "@w5", "@w7", "@w8", "@w9", "@wa", "@wb", "@sin", "@exp", "@ln", "@sqrt", "@drop", "@dup",
           "@+", "@nosuch", "w1", "w2", "w4", "w7", "w9"]
 
@@ -217,8 +219,9 @@ def shrink(binary, lines, signature, timeout):
 # ---- damaged files ----------------------------------------------------------------------
 
 SETUP = ['1 2.5 (1,2) "str" [2 2 $ 1 2 3 4] [1 2 $ (1,1) (2,2)] 0.1d -7', "savestack", '3 0 sto "x" 1 sto [1 2 $ 5 6] 2 sto 0.5d 3 sto (1,2) 4 sto',
-         "saveregs", ": sq dup * ;", ": cube dup dup * * ;", ": hyp dup * swap dup * + sqrt ;", "savewords"]
-RELOAD = ["loadstack", "print", "depth", "clst", "loadregs", "0 rcl", "1 rcl", "2 rcl", "3 rcl", "4 rcl", "clst", "loadwords", "listwords",
+         '7 "rate" sto [1 2 $ 5 6] "loan.m" sto "text" "note" sto 9 999 sto', "saveregs", ": sq dup * ;", ": clamp dup 100 gt if drop 100 then   \\ not above", "  dup 0 lt if drop 0 then ;", ": cube dup dup * * ;", ": hyp dup * swap dup * + sqrt ;", "savewords"]
+RELOAD = ["loadstack", "print", "depth", "clst", "loadregs", "0 rcl", "1 rcl", "2 rcl", "3 rcl", "4 rcl", "999 rcl", '"rate" rcl', '"loan.m" rcl', '"note" rcl', "pr", "viewregs", '"loan." viewgroup', "clst", "loadwords", "listwords",
+          "250 clamp", '"clamp" usage',
           "3 sq", "2 cube", "3 4 hyp", "clst", '"prog.prg" run', "clst", '"table.txt" readmat', '"table.txt" readvec', '"table.txt" 1 readcol',
           '[2,2,"table.txt"]', "clst", '"script.rpn" load', '"xx" usehol', "20260101 20260201 workdays",
           '"xx" usetax', "taxinfo", "2000 payslip", "2 children 3000 net 1500 gross 60000 mtr", "clst", "savestack", "saveregs", "savewords"]

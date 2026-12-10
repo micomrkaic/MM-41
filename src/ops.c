@@ -97,7 +97,9 @@ int pop_two_reals(Stack *stack, const char *what, double *y, double *x) {
 static int op_eval(Stack *stack) {
   char *s;
   if (pop_string_arg(stack, "eval", &s) != 0) return 0;
+  bool was_open = definition_open();
   evaluate_line(stack, s);
+  if (!was_open) definition_end_of_input("eval");
   free(s);
   return 0;
 }
@@ -423,7 +425,7 @@ static const Op core_table[] = {
   { "listmacros", 0, op_listmacros, "Words", "--", "list the words of the loaded word modules", "listmacros" },
   { "loadwords", 0, op_loadwords, "Words", "--", "load the words saved in user_words.txt (also done at startup)", "loadwords" },
   { "savewords", 0, op_savewords, "Words", "--", "save all user-defined words to user_words.txt in the config directory", "savewords" },
-  { "delword", 1, op_delword, "Words", "\"name\" --", "delete a user-defined word", "\"sq\" delword" },
+  { "delword", 1, op_delword, "Words", "\"name\" --", "delete a word of yours, by its name or by its number from listwords", "\"sq\" delword" },
   { "clrwords", 0, op_clrwords, "Words", "--", "delete all user-defined words", "clrwords" },
   { "use", 1, op_use, "Words", "\"name\" --", "load a word module: modules/name.mm in the config directory, or a path; `use name` alone on a line is the same", "\"const\" use" },
   { "unuse", 1, op_unuse, "Words", "\"name\" --", "unload a word module and its words", "\"finance\" unuse" },

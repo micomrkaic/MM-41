@@ -1,4 +1,4 @@
-MM-41 USER MANUAL, version 2.6.1
+MM-41 USER MANUAL, version 2.7
 
 Type  manual <chapter or word>  at the prompt to open this file there; in the pager, n finds the next match, q returns.
 
@@ -64,10 +64,11 @@ CONTENTS
   12  STRINGS
   13  REGISTERS
   14  WORDS: PROGRAMMING THE CALCULATOR
-  14.1  Conditionals
-  14.2  Loops
-  14.3  Saving words
-  14.4  Words from modules
+  14.1  Definitions over several lines
+  14.2  Conditionals
+  14.3  Loops
+  14.4  Saving words
+  14.5  Words from modules
   15  NUMERICAL METHODS
   15.1  Functions of your own
   16  DIFFERENTIAL EQUATIONS
@@ -845,16 +846,17 @@ from an empty file and puts a new matrix on the stack.
 The same two verbs work on the registers and the words. They are line forms: the word
 after view or edit says what is meant.
 
-  ------------ -------------------------------------------------------------------------------------------------------
-  view         the top of the stack in full (a matrix as a table)
-  view regs    the registers in use: number, type and value (viewregs)
-  view words   your words (listwords)
-  edit         the matrix on top of the stack
-  edit new     a new matrix (editnew)
-  edit regs    the registers, one per line in the form saveregs writes; deleting a line clears a register (editregs)
-  edit words   all your words, one per line, name then body (editwords)
-  edit name    one word, new or old; a module’s word becomes a word of your own that takes its place
-  ------------ -------------------------------------------------------------------------------------------------------
+  ------------------ -------------------------------------------------------------------------------------------------------
+  view               the top of the stack in full (a matrix as a table)
+  view regs          the registers in use: number or name, type and value (viewregs)
+  view regs prefix   the named registers that begin so: view regs loan. (viewgroup)
+  view words         your words (listwords)
+  edit               the matrix on top of the stack
+  edit new           a new matrix (editnew)
+  edit regs          the registers, one per line in the form saveregs writes; deleting a line clears a register (editregs)
+  edit words         all your words, name then body, the further lines of a longer one indented (editwords)
+  edit name          one word, new or old; a module’s word becomes a word of your own that takes its place
+  ------------------ -------------------------------------------------------------------------------------------------------
 
 A text of registers or words that cannot be read back whole changes nothing and is kept,
 like a matrix. Edited words live in the session, as words typed at the prompt do;
@@ -1352,31 +1354,48 @@ fields with substr and evaluating them.
 13  REGISTERS
 ========================================================================================
 
-There are 64 storage registers, numbered 0–63, and each can hold any type—a matrix or a
-string as well as a number. Following the HP convention the value comes first and the
-register number last:
+There are 1000 numbered storage registers, 0–999, and beside them as many named ones as
+you care to make. Each can hold any type—a matrix or a string as well as a number.
+Following the HP convention the value comes first and the register last, as a number or
+as a name in quotes:
 
     42 0 sto             \ store 42 in R0
     0 rcl                \ 42   (a copy; the register keeps its value)
     [2 2 $ 1 2 3 4] 5 sto
-    pr                   \ shows which registers are occupied
-    ffr                  \ 1    index of the first free register
+    6.5 "rate" sto       \ a named register is made by storing into it
+    "rate" rcl 12 /      \ 0.541667
+    pr                   \ how many are in use, and which
+    ffr                  \ 1    the first free numbered register
+    "rate" clreg         \ empty one register (5 clreg, by number)
+
+A name starts with a letter and goes on with letters, digits, _ and ., to at most 31
+characters. Names are case sensitive, and since a name only ever appears in quotes it
+cannot collide with a command or a word of the same spelling. After an opening quote the
+Tab key completes the names in use. Recalling a register that holds nothing is an error
+which says so, by number or by name; clreg on an empty one is not.
+
+There are no banks of registers, because a dot in a name does their work with less
+machinery: loan.amount, loan.rate and loan.term are a group for no other reason than
+that they begin alike, and view regs loan. lists exactly those ("loan." viewgroup is the
+same as a command). view regs alone lists every register in use with its type and value,
+the numbered ones first, and edit regs opens them all in your editor (Section 7.5).
 
 sto_add, sto_sub, sto_mul and sto_div (in the std module) are the HP storage arithmetic:
-5 0 sto_add adds 5 to register 0. saveregs and loadregs write and read registers.txt in
-the configuration directory; clregs empties all registers. view regs lists the registers
-in use with their values and edit regs opens them in your editor (Section 7.5).
+5 0 sto_add adds 5 to register 0, 5 "count" sto_add to the register count. saveregs and
+loadregs write and read registers.txt in the configuration directory, names and all;
+clregs empties every register, numbered and named.
 
 Registers are the natural way to pass parameters to a word used in a numerical method
 (Section 15): the word reads the parameter with rcl and you change it with sto between
-calls.
+calls. A name says which parameter it is: : jn "order" rcl besselj ; reads better a
+month later than : jn 0 rcl besselj ;.
 
 ========================================================================================
 14  WORDS: PROGRAMMING THE CALCULATOR
 ========================================================================================
 
-A word is a named sequence of tokens. Defining one takes a single line that starts with
-a colon and ends with a semicolon:
+A word is a named sequence of tokens. A definition starts with a colon and ends with a
+semicolon:
 
     : sq dup * ;
     5 sq                 \ 25
@@ -1386,7 +1405,7 @@ a colon and ends with a semicolon:
 Once defined, a word is used exactly like a built-in command; it can appear in other
 words, in scripts, in programs, and as a function for the numerical methods. listwords
 lists your words with their definitions, "hyp" usage shows one, "hyp" delword deletes
-one, and clrwords deletes them all.
+one (its number in the listing will do as well), and clrwords deletes them all.
 
 Words are compiled when defined. Every name in the body must already exist (as a command
 or a word, from any module), so a typo is reported immediately rather than when the word
@@ -1397,7 +1416,31 @@ a word replaces it, and any word that calls it sees the new definition.
 A name must not be a built-in command or control word and must not start with a digit.
 Names are case sensitive.
 
-14.1  Conditionals
+14.1  Definitions over several lines
+------------------------------------
+
+A definition need not fit on one line. A line that begins with a colon and has no
+semicolon opens one, and the lines that follow belong to it up to the line with the ;.
+The prompt shows it:
+
+    MM-41>> : hyp  dup *        \ a squared
+         ...>      swap dup *   \ b squared
+         ...>      + sqrt ;
+    New word hyp (3 lines; "hyp" usage shows it)
+
+The layout is kept. "hyp" usage, listwords, savewords and edit hyp show the word in the
+lines it was written in, comments included; only the runs of blanks are reduced to one.
+A comment, begun by \ or #, runs to the end of its line, so the next line is body again.
+A matrix literal may go over lines inside a definition; a string may not.
+
+An empty line gives an unfinished definition up. At the prompt that is the way out when
+the ; was forgotten (Ctrl-D does the same); in a script it is an error, and so is a
+definition still open when the script ends. The name is checked as soon as its line is
+read, the body when the ; arrives, and nothing is defined before that. Nothing but a
+comment may follow the ; on its line. Scripts, word modules and the files of edit words
+take definitions over lines in the same way.
+
+14.2  Conditionals
 ------------------
 
 Inside a word, if consumes a flag from the stack and executes the following tokens when
@@ -1408,7 +1451,7 @@ it is true (non-zero); else introduces the alternative; then closes the construc
     : sign dup 0 lt if drop -1 else 0 gt if 1 else 0 then then ;
     -7 sign 0 sign 2 sign     \ -1 0 1
 
-14.2  Loops
+14.3  Loops
 -----------
 
 repeat until the flag is true (the body runs at least once).
@@ -1438,21 +1481,22 @@ Loops nest to 16 levels. Flags are reals; 0 is false.
     : table 1 + 1 do i dup sq loop ;             \ i and i^2 for i = 1..n
     3 table                                      \ 1 1 2 4 3 9
 
-A definition occupies the whole line: nothing may follow the closing semicolon. Long
-bodies are best split into words, as collatz does with step.
+Long bodies are best split into words, as collatz does with step, or written over
+several lines with a comment on each.
 
-14.3  Saving words
+14.4  Saving words
 ------------------
 
 savewords writes all your words to user_words.txt in the configuration directory, one
-name body per line, and they are loaded automatically at the next start; loadwords
-reloads the file by hand. The file is plain text and you may edit it: forward references
-are fine (it is loaded in two passes), comments start with \, and a line that fails to
-compile is reported with its line number and skipped. edit words opens the words of the
-session in your editor in the same form, and edit name one of them, which is the
-comfortable way to change a long definition (Section 7.5).
+name body per line with the further lines of a longer word indented under it, and they
+are loaded automatically at the next start; loadwords reloads the file by hand. The file
+is plain text and you may edit it: forward references are fine (it is loaded in two
+passes), comments start with \, and a line that fails to compile is reported with its
+line number and skipped. edit words opens the words of the session in your editor in the
+same form, and edit name one of them, which is the comfortable way to change a long
+definition (Section 7.5).
 
-14.4  Words from modules
+14.5  Words from modules
 ------------------------
 
 Words also arrive in word modules: files of definitions plugged in at startup, such as
@@ -2114,7 +2158,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
 
     MM-41>> modules
     module       version  words  summary
-    core         2.6         96  arithmetic, functions, logic, the stack, words and the session
+    core         2.7         96  arithmetic, functions, logic, the stack, words and the session
     decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
     finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
     complex      1.0          7  complex numbers: parts, argument, conjugate, construction
@@ -2128,7 +2172,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
     matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
     numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
     strings      1.0          7  string construction and manipulation
-    registers    1.1          9  64 storage registers of any type, with a table view and editing in your editor
+    registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
     dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
     programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
     std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
@@ -2155,15 +2199,19 @@ with.
 ------------------
 
 A word module is a text file of definitions, and it is the way to add commands without a
-compiler. The file holds one definition per line in either form, with an optional header
-line naming the module:
+compiler. The file holds its definitions in either form, with an optional header line
+naming the module:
 
     \ module geo 0.1 circles and spheres
     : circ 2 * pi * ;              \ circumference of a circle of radius x
     sphere dup * 4 * pi *          \ surface of a sphere (name body form)
+    ring   dup * swap dup * swap - \ a longer word goes on in indented lines:
+           pi * abs                \ the area between two circles
 
-Save it as geo.mm in ~/.config/mm41/modules/ and it is loaded at every start, like a ROM
-left in its slot; the std module ships there. To load one by hand:
+A line that starts in the first column starts a word; an indented line continues the one
+above. The colon form runs to its ; wherever that is. Save it as geo.mm in
+~/.config/mm41/modules/ and it is loaded at every start, like a ROM left in its slot;
+the std module ships there. To load one by hand:
 
     "geo" use                  \ modules/geo.mm in the configuration directory
     use geo                    \ the same, typed at the prompt (section Line forms)
@@ -2403,7 +2451,8 @@ literal; 1.8 reading tables from files and fitting published life tables and inc
 shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help
 with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the
 browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit
-(2.6.1: the bracket form in the editor). Every MM-15 command, word and program runs
+(2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones,
+and definitions over several lines. Every MM-15 command, word and program runs
 unchanged, with one exception noted below. What is different:
 
 -   The binary is mm41, the configuration directory ~/.config/mm41/. Copy

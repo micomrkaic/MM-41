@@ -7,7 +7,7 @@ Error: row and column must be real scalars.
 Error: Type error: top stack items must be real numbers (dimensions).
 Error: ones: dimensions must be positive
 Error: setprec: expected a real number
-Error: Type error: register index must be a real number.
+Error: rcl: there is no register named "ab" (view regs lists them)
 Error: Expected a string and a number
 |                 (1.0000,0.0000)                (2.0000,0.0000)|
 Error: substring indices must be non-negative integers

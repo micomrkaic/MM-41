@@ -196,10 +196,19 @@ static const char *view_edit_form(const char *p, char *out, size_t cap) {
   while (*e && *e != ' ' && *e != '\t') e++;
   const char *rest = e;
   while (*rest == ' ' || *rest == '\t') rest++;
-  if (e == a || *rest != '\0') return NULL;               /* nothing, or more than one word */
+  if (e == a) return NULL;                                 /* nothing after it */
   char arg[MAX_WORD_NAME + 1];
   if ((size_t)(e - a) >= sizeof arg) return NULL;
   memcpy(arg, a, (size_t)(e - a)); arg[e - a] = '\0';
+  if (*rest != '\0') {                                     /* a second word: only  view regs <prefix> */
+    const char *e2 = rest;
+    while (*e2 && *e2 != ' ' && *e2 != '\t') e2++;
+    const char *end = e2;
+    while (*end == ' ' || *end == '\t') end++;
+    if (edit || *end || (strcmp(arg, "regs") && strcmp(arg, "registers")) || e2 - rest >= 32 || memchr(rest, '"', (size_t)(e2 - rest))) return NULL;
+    snprintf(out, cap, "\"%.*s\" viewgroup", (int)(e2 - rest), rest);
+    return out;
+  }
   if (!strcmp(arg, "regs") || !strcmp(arg, "registers")) { snprintf(out, cap, edit ? "editregs" : "viewregs"); return out; }
   if (!strcmp(arg, "words")) { snprintf(out, cap, edit ? "editwords" : "listwords"); return out; }
   if (!edit) return NULL;
@@ -235,6 +244,12 @@ static const char *bare_name_form(const char *line, char *out, size_t cap) {
 
 /* One line of input, shared by the REPL and batch mode. Returns false on "q". */
 static bool handle_line(Stack *stack, Stack *old_stack, char *line) {
+  if (definition_open()) {                       /* inside ": name ...": every line is the word's, q and help too */
+    long errs = error_count;
+    evaluate_line(stack, line);
+    if (stop_on_error && error_count != errs) return false;
+    return true;
+  }
   if (tutor_command(line, stack)) return true;   /* in a lesson: skip back again q */
   if (strcmp(line, "q") == 0) return false;
 
@@ -301,6 +316,7 @@ void mm41_session_start(void) {
 }
 
 const char *mm41_session_prompt(void) {
+  if (definition_open()) return "     ...> ";    /* a definition awaits its ; (an empty line gives it up) */
   const char *tp = tutor_prompt();
   return tp ? tp : decimal_mode ? "MM-41[dec]>> " : "MM-41>> ";
 }
@@ -313,7 +329,7 @@ bool mm41_session_line(char *line) {
   else if (!skip_stack_printing)
     print_stack_display(&session);
   skip_stack_printing = false;
-  tutor_after(&session);
+  if (!definition_open()) tutor_after(&session);
   return true;
 }
 
@@ -327,6 +343,12 @@ int repl(void) {
 
   while (1) {
     char *line = readline(mm41_session_prompt());
+    if (!line && definition_open()) {            /* ^D inside a definition gives the definition up, not the session */
+      putchar('\n');
+      char none[1] = "";
+      mm41_session_line(none);
+      continue;
+    }
     if (!line) { putchar('\n'); break; }
     if (*line) add_history(line);
     bool go_on = mm41_session_line(line);
@@ -342,19 +364,20 @@ int repl(void) {
 /* Batch mode: no splash, no echo of the stack after each line. The lines
    from -e/-f/stdin run in order; the final stack is printed once at the
    end, and the exit status is 1 if any error was reported. */
-static int run_lines_from(Stack *stack, Stack *old_stack, FILE *f) {
+static int run_lines_from(Stack *stack, Stack *old_stack, FILE *f, const char *label) {
   char *line = NULL;
   size_t cap = 0;
   ssize_t n;
   bool go_on = true;
   while (go_on && (n = getline(&line, &cap, f)) != -1) {
     while (n > 0 && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = '\0';
-    { const char *q = line; while (*q == ' ' || *q == '\t') q++; if (*q == '#') continue; }   /* a comment, or #! */
+    if (!definition_open()) { const char *q = line; while (*q == ' ' || *q == '\t') q++; if (*q == '#') continue; }   /* a comment, or #! */
     go_on = handle_line(stack, old_stack, line);
     skip_stack_printing = false;
     completed_batch = false;
-    if (go_on) tutor_after(stack);
+    if (go_on && !definition_open()) tutor_after(stack);
   }
+  definition_end_of_input(label);
   free(line);
   return go_on;
 }
@@ -442,7 +465,7 @@ int main(int argc, char **argv) {
   }
   int open_failed = 0;
   if (njobs == 0) {
-    go_on = run_lines_from(&stack, &old_stack, stdin);
+    go_on = run_lines_from(&stack, &old_stack, stdin, "standard input");
   } else {
     for (int j = 0; j < njobs && go_on; j++) {
       if (jobs[j].kind == 'e') {
@@ -452,10 +475,11 @@ int main(int argc, char **argv) {
       } else {
         FILE *f = strcmp(jobs[j].arg, "-") ? fopen(jobs[j].arg, "r") : stdin;
         if (!f) { mm_perror(jobs[j].arg); open_failed = 1; if (stop_on_error) break; continue; }
-        go_on = run_lines_from(&stack, &old_stack, f);
+        go_on = run_lines_from(&stack, &old_stack, f, f == stdin ? "standard input" : jobs[j].arg);
         if (f != stdin) fclose(f);
       }
     }
+    definition_end_of_input("-e");   /* a definition begun by -e and never closed */
   }
   if (print_top_mode) print_top_plain(&stack);
   else if (!quiet_mode) print_stack_display(&stack);

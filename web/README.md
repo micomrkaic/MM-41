@@ -64,7 +64,8 @@ reload. The history of lines is in `localStorage`. Nothing is sent anywhere.
   modules (`"geo" use`) work.
 - `!command` has no shell to run in.
 - `edit` (and `edit regs`, `edit words`, `edit <name>`) has no editor to run
-  and says so. `view` prints its table; the page scrolls it.
+  and says so. `view` prints its table; the page scrolls it. A definition
+  over several lines is typed as at the terminal, with the `...>` prompt.
 - `manual` alone points to the PDF; `manual finance` and `manual npv` print
   the chapter or the passage.
 - `tz_offset` and the words that take a zone name use the browser's time

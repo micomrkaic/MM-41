@@ -1,4 +1,4 @@
-.TH MM41 1 "November 2026" "MM-41 2.6.1" "User Commands"
+.TH MM41 1 "December 2026" "MM-41 2.7" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -22,7 +22,7 @@ is a modular stack-based reverse Polish notation calculator in the spirit
 of the HP-41C and FORTH; it unifies the earlier MM-11, MM-14, MM-15 and
 MM-B1 calculators. The stack holds real, complex and exact decimal
 scalars, strings, and real and complex matrices (GNU Scientific Library).
-It has 64 storage registers, user-defined words with conditionals and
+It has a thousand numbered storage registers and named ones, user-defined words with conditionals and
 loops, numerical integration, root finding, minimisation and
 differentiation over those words, polynomial roots, dates and
 sunrise/sunset, workdays with holiday calendars, a finance module (time
@@ -211,7 +211,9 @@ columns numbered from 0, in the display format, through the pager when it
 is taller or wider than the screen (less scrolls a column at a time and,
 from version 600, holds the numbering in place).
 .B view regs
-lists the registers in use,
+lists the registers in use
+.RB ( "view regs loan."
+the named ones that begin so),
 .B view words
 your words.
 .B edit
@@ -238,9 +240,19 @@ stores
 .I value
 in register
 .I n
-(0\-63), as on the HP;
+(0\-999), as on the HP;
 .B n rcl
-recalls a copy. Registers hold any type.
+recalls a copy. A string in the place of the number names a register:
+.B "6.5 \(dqrate\(dq sto"
+makes it,
+.B "\(dqrate\(dq rcl"
+reads it. A name is a letter, then letters, digits, _ and dots (at most
+31), and names that begin alike are a group:
+.B "view regs loan."
+lists loan.amount, loan.rate and so on. Tab completes a name after the
+opening quote. Registers hold any type.
+.B "reg clreg"
+empties one,
 .B pr
 shows which are in use;
 .B saveregs
@@ -358,10 +370,14 @@ to the built-in one.
 is the tax on x by any scale (rows of from, rate in percent).
 .SS Words
 .nf
-: name body ;        \e" one line; redefinition replaces
+: name body ;        \e" redefinition replaces
 \(dqname\(dq usage        \e" show the definition
-listwords  n delword  clrwords  savewords  loadwords
+listwords  \(dqname\(dq delword  clrwords  savewords  loadwords
 .fi
+A definition may go over several lines: a line with : and no ; opens it
+(the prompt turns to ...>) and the lines belong to it up to the one with
+the ; \(en an empty line gives it up. The lines and their comments are
+kept as written. In a script an unfinished definition is an error.
 A word is compiled when defined: unknown names are rejected at once, and
 control flow becomes branches. A word may call itself; nesting stops at
 256. Control words (inside definitions only):

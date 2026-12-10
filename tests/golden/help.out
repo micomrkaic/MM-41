@@ -104,8 +104,15 @@ numerical methods take as functions (@sq pushes a token for it). Inside a word:
   flag if ... else ... then      begin ... flag until      begin ... flag while ... repeat
   limit start do ... loop        i (loop index)  j        n +loop
 listwords shows yours, "name" delword deletes one, clrwords all; savewords writes them
-to ~/.config/mm41/user_words.txt, which loads at startup. A word is one line; put a
-family of them in a word module instead (help modules). Manual: chapter Words.
+to ~/.config/mm41/user_words.txt, which loads at startup.
+A longer word goes over several lines: a line with : and no ; opens the definition, the
+prompt turns to ...> and the lines belong to it up to the one with the ; -- an empty line
+gives it up. The lines and their \ comments are kept: "name" usage and edit <name> show
+them as written.
+  : hyp  dup *        \ a squared
+         swap dup *   \ b squared
+         + sqrt ;
+A family of words belongs in a word module (help modules). Manual: chapter Words.
 
 
 [1msyntax[0m

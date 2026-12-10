@@ -17,6 +17,7 @@
  */
 
 #define _POSIX_C_SOURCE 200809L
+#include <ctype.h>
 #include <math.h>
 #include "errors.h"
 #include <gsl/gsl_complex.h>                // for GSL_IMAG, GSL_REAL, gsl_c...
@@ -100,72 +101,188 @@ void free_element(stack_element* el) {
 }
 
 
-/* value n sto : store the value below the index, as on the HP (1.x took
-   "n value sto"). Both items are consumed; the stored copy is independent. */
-void store_to_register(Stack* stack) {
-  if (stack->top < 1) {
-    mm_error("sto: need a value and a register index on the stack (value n sto)");
-    return;
+/* ---- the named registers ------------------------------------------------ */
+
+NamedRegister *named_registers = NULL;
+int named_register_count = 0;
+static int named_cap = 0;
+
+bool register_name_ok(const char *name) {
+  if (!(isalpha((unsigned char)name[0]) || name[0] == '_')) return false;
+  size_t n = 0;
+  for (const char *p = name; *p; p++, n++)
+    if (!(isalnum((unsigned char)*p) || *p == '_' || *p == '.')) return false;
+  return n < MAX_REG_NAME;
+}
+
+/* Where `name` is, or would go: its index, and whether it is there. */
+static int named_find(const char *name, bool *found) {
+  int lo = 0, hi = named_register_count;
+  while (lo < hi) {
+    int mid = (lo + hi) / 2;
+    int c = strcmp(named_registers[mid].name, name);
+    if (c == 0) { *found = true; return mid; }
+    if (c < 0) lo = mid + 1; else hi = mid;
+  }
+  *found = false;
+  return lo;
+}
+
+/* Store under a name, taking the value over. */
+static void named_store(const char *name, stack_element value) {
+  bool found;
+  int at = named_find(name, &found);
+  if (found) {
+    free_element(&named_registers[at].value);
+  } else {
+    if (named_register_count == named_cap) {
+      named_cap = named_cap ? 2 * named_cap : 16;
+      named_registers = xrealloc(named_registers, (size_t)named_cap * sizeof *named_registers);
+    }
+    memmove(&named_registers[at + 1], &named_registers[at], (size_t)(named_register_count - at) * sizeof *named_registers);
+    named_register_count++;
+    memset(&named_registers[at], 0, sizeof named_registers[at]);
+    snprintf(named_registers[at].name, sizeof named_registers[at].name, "%s", name);
+  }
+  named_registers[at].value = value;
+}
+
+static void named_remove(int at) {
+  free_element(&named_registers[at].value);
+  memmove(&named_registers[at], &named_registers[at + 1], (size_t)(named_register_count - at - 1) * sizeof *named_registers);
+  named_register_count--;
+}
+
+/* The register an item on the stack names: a whole number 0..999, or a
+   string that is a name. 0 and *index (numbered) or *name (named, pointing
+   into the item) on success; -1 with the error reported. */
+static int register_address(Stack *stack, const char *what, bool whole, int *index, const char **name) {
+  *index = -1; *name = NULL;
+  stack_element *a = &stack->items[stack->top];
+  if (a->type == TYPE_STRING) {
+    if (!register_name_ok(a->string))
+      return mm_error("%s: \"%s\" cannot name a register (a letter, then letters, digits, _ and ., at most %d)", what, a->string, MAX_REG_NAME - 1);
+    *name = a->string;
+    return 0;
   }
   stack_coerce_real(stack, 0);
-  stack_element* reg_elem = &stack->items[stack->top];
-  stack_element* value_elem = &stack->items[stack->top - 1];
+  a = &stack->items[stack->top];
+  if (a->type != TYPE_REAL || (whole && a->real != floor(a->real)))
+    return mm_error("%s: a register is a whole number, 0 to %d, or a name in quotes", what, MAX_REG - 1);
+  if (!(a->real > -1 && a->real < MAX_REG) || (whole && a->real < 0))      /* rcl cuts a fraction off, as it always has; nan fails */
+    return mm_error("%s: there is no register %g (they run from 0 to %d; a name in quotes makes one)", what, a->real, MAX_REG - 1);
+  *index = (int)a->real;
+  return 0;
+}
 
-  if (reg_elem->type != TYPE_REAL || reg_elem->real != floor(reg_elem->real)) {
-    mm_error("sto: register index must be an integer (value n sto)");
+/* value reg sto : store the value below the address, as on the HP. Both
+   items are consumed; the register takes the value over, without a copy. */
+void store_to_register(Stack* stack) {
+  if (stack->top < 1) {
+    mm_error("sto: need a value and a register on the stack (value n sto, value \"name\" sto)");
     return;
   }
-  if (!(reg_elem->real >= 0 && reg_elem->real < MAX_REG)) {
-    mm_error("sto: invalid register index %g (0..%d)", reg_elem->real, MAX_REG - 1);
+  int index; const char *name;
+  if (register_address(stack, "sto", true, &index, &name) != 0) return;
+  stack_element value = stack->items[stack->top - 1];
+  if (name) {
+    named_store(name, value);                    /* may find no memory: the stack is still whole then */
+    stack_element addr = stack->items[stack->top];
+    stack->top -= 2;
+    free_element(&addr);
     return;
   }
-  int reg_index = (int)reg_elem->real;
-
-  if (registers[reg_index].occupied) free_element(&registers[reg_index].value);
-  registers[reg_index].value = *value_elem;      /* take ownership, no copy */
-  registers[reg_index].occupied = true;
-  stack->top -= 2;                               /* index is a real: nothing to free */
+  if (registers[index].occupied) free_element(&registers[index].value);
+  registers[index].value = value;                /* take ownership, no copy */
+  registers[index].occupied = true;
+  stack->top -= 2;                               /* the index is a real: nothing to free */
 }
 
 void recall_from_register(Stack* stack) {
   if (stack->top < 0) {
-    mm_error("Stack underflow: need register index.\n");
+    mm_error("rcl: need a register on the stack (n rcl, \"name\" rcl)");
     return;
   }
-
-  stack_coerce_real(stack, 0);
-  const stack_element *reg_elem = &stack->items[stack->top];
-
-  if (reg_elem->type != TYPE_REAL) {
-    mm_error("Type error: register index must be a real number.\n");
+  int index; const char *name;
+  if (register_address(stack, "rcl", false, &index, &name) != 0) return;
+  if (name) {
+    bool found;
+    int at = named_find(name, &found);
+    if (!found) { mm_error("rcl: there is no register named \"%s\" (view regs lists them)", name); return; }
+    stack_element copy = copy_element(&named_registers[at].value);
+    free_element(&stack->items[stack->top]);
+    stack->items[stack->top] = copy;
     return;
   }
-
-  if (!(reg_elem->real > -1 && reg_elem->real < MAX_REG)) {     /* a fraction is cut off, as before; nan fails */
-    mm_error("Invalid register index: %g\n", reg_elem->real);
+  if (!registers[index].occupied) {
+    mm_error("rcl: register %d is empty", index);
     return;
   }
-  int reg_index = (int)reg_elem->real;
+  stack_element copy = copy_element(&registers[index].value);
+  stack->items[stack->top] = copy;               /* in place of the index, a real */
+}
 
-  if (!registers[reg_index].occupied) {
-    mm_error("Register %d is empty.\n", reg_index);
-    return;
+/* reg clreg : empty one register. One that is empty already, or a name
+   there is none of, is no error: the register is empty afterwards. */
+void clear_register(Stack *stack) {
+  if (stack->top < 0) { mm_error("clreg: need a register on the stack (n clreg, \"name\" clreg)"); return; }
+  int index; const char *name;
+  if (register_address(stack, "clreg", true, &index, &name) != 0) return;
+  if (name) {
+    bool found;
+    int at = named_find(name, &found);
+    if (found) named_remove(at);
+  } else if (registers[index].occupied) {
+    free_element(&registers[index].value);
+    registers[index].occupied = false;
   }
+  free_element(&stack->items[stack->top]);
+  stack->top--;
+}
 
-  stack->top--;                      /* the index is a real: nothing to free */
-  stack_element copy = copy_element(&registers[reg_index].value);
-  stack->items[++stack->top] = copy;
+/* pr: which registers are in use, in a few lines whatever their number. */
+/* pr: one item of a list that wraps at the width of a terminal and stops
+   after a few lines, so a thousand registers do not scroll the screen away */
+#define PR_WIDTH 78
+#define PR_LINES 6
+static bool pr_item(const char *text, int *col, int *lines) {
+  int len = (int)strlen(text);
+  if (*col + 1 + len > PR_WIDTH) {
+    if (*lines >= PR_LINES) { printf(" ...\n            (view regs lists them all)"); return false; }
+    printf("\n           ");
+    *col = 11; (*lines)++;
+  }
+  printf(" %s", text);
+  *col += 1 + len;
+  return true;
 }
 
 void show_registers_status(void) {
-  printf("Register status (%d total):\n", MAX_REG);
-  for (int i = 0; i < MAX_REG; ++i) {
-    printf("[%c]", registers[i].occupied ? 'x' : ' ');
-    if ((i + 1) % 8 == 0) {
-      printf(" -> R[%2d–%2d]\n", i - 7, i);
+  int used = 0;
+  for (int i = 0; i < MAX_REG; i++) used += registers[i].occupied;
+  printf("Registers in use: %d of %d numbered, %d named\n", used, MAX_REG, named_register_count);
+  if (used) {
+    printf("  numbered:");
+    int col = 11, lines = 1;
+    for (int i = 0; i < MAX_REG; i++) {
+      if (!registers[i].occupied) continue;
+      int j = i;
+      while (j + 1 < MAX_REG && registers[j + 1].occupied) j++;
+      char item[32];
+      if (j > i + 1) snprintf(item, sizeof item, "%d-%d", i, j);
+      else snprintf(item, sizeof item, "%d", i), j = i;
+      if (!pr_item(item, &col, &lines)) break;
+      i = j;
     }
+    printf("\n");
   }
-  if (MAX_REG % 8 != 0) printf("\n");  // final newline if not aligned
+  if (named_register_count) {
+    printf("  named:   ");
+    int col = 11, lines = 1;
+    for (int i = 0; i < named_register_count; i++)
+      if (!pr_item(named_registers[i].name, &col, &lines)) break;
+    printf("\n");
+  }
 }
 
 void init_registers(void) {
@@ -183,6 +300,50 @@ void free_all_registers(void) {
       registers[i].occupied = false;
     }
   }
+  for (int i = 0; i < named_register_count; i++) free_element(&named_registers[i].value);
+  free(named_registers);
+  named_registers = NULL;
+  named_register_count = named_cap = 0;
+}
+
+/* One register's line in the file: REG <number or name> TYPE value. */
+static void write_register(FILE *f, const char *address, stack_element *el) {
+  fprintf(f, "REG %s ", address);
+  switch (el->type) {
+  case TYPE_REAL:
+    fprintf(f, "REAL %.17g\n", el->real);
+    break;
+  case TYPE_COMPLEX:
+    fprintf(f, "COMPLEX (%.17g,%.17g)\n", GSL_REAL(el->complex_val), GSL_IMAG(el->complex_val));
+    break;
+  case TYPE_DECIMAL: {
+    char buf[DECNUMDIGITS + 16];
+    dec_to_string(&el->dec, buf, sizeof buf);
+    fprintf(f, "DECIMAL %s\n", buf);
+    break;
+  }
+  case TYPE_STRING:
+    fprintf(f, "STRING \"%s\"\n", el->string);
+    break;
+  case TYPE_MATRIX_REAL: {
+    gsl_matrix* m = el->matrix_real;
+    fprintf(f, "MATRIX_REAL %zu %zu", m->size1, m->size2);
+    for (size_t k = 0; k < m->size1 * m->size2; ++k) fprintf(f, " %.17g", m->data[k]);
+    fprintf(f, "\n");
+    break;
+  }
+  case TYPE_MATRIX_COMPLEX: {
+    gsl_matrix_complex* m = el->matrix_complex;
+    fprintf(f, "MATRIX_COMPLEX %zu %zu", m->size1, m->size2);
+    for (size_t r = 0; r < m->size1; ++r)
+      for (size_t c = 0; c < m->size2; ++c) {
+        gsl_complex z = gsl_matrix_complex_get(m, r, c);
+        fprintf(f, " (%.17g,%.17g)", GSL_REAL(z), GSL_IMAG(z));
+      }
+    fprintf(f, "\n");     /* without it the next register shared this line and was lost on loading */
+    break;
+  }
+  }
 }
 
 /* The registers as text, one a line; `heading` (comment lines) goes first.
@@ -194,49 +355,11 @@ int registers_write_file(const char* filename, const char *heading) {
 
   for (int i = 0; i < MAX_REG; ++i) {
     if (!registers[i].occupied) continue;
-
-    stack_element* el = &registers[i].value;
-    fprintf(f, "REG %d ", i);
-
-    switch (el->type) {
-    case TYPE_REAL:
-      fprintf(f, "REAL %.17g\n", el->real);
-      break;
-    case TYPE_COMPLEX:
-      fprintf(f, "COMPLEX (%.17g,%.17g)\n", GSL_REAL(el->complex_val), GSL_IMAG(el->complex_val));
-      break;
-    case TYPE_DECIMAL: {
-      char buf[DECNUMDIGITS + 16];
-      dec_to_string(&el->dec, buf, sizeof buf);
-      fprintf(f, "DECIMAL %s\n", buf);
-      break;
-    }
-    case TYPE_STRING:
-      fprintf(f, "STRING \"%s\"\n", el->string);
-      break;
-    case TYPE_MATRIX_REAL: {
-      gsl_matrix* m = el->matrix_real;
-      fprintf(f, "MATRIX_REAL %zu %zu", m->size1, m->size2);
-      for (size_t i_cnt = 0; i_cnt < m->size1 * m->size2; ++i_cnt) {
-	fprintf(f, " %.17g", m->data[i_cnt]);
-      }
-      fprintf(f, "\n");
-      break;
-    }
-    case TYPE_MATRIX_COMPLEX: {
-      gsl_matrix_complex* m = el->matrix_complex;
-      fprintf(f, "MATRIX_COMPLEX %zu %zu", m->size1, m->size2);
-      for (size_t i_cnt = 0; i_cnt < m->size1; ++i_cnt) {
-        for (size_t j = 0; j < m->size2; ++j) {
-	  gsl_complex z = gsl_matrix_complex_get(m, i_cnt, j);
-	  fprintf(f, " (%.17g,%.17g)", GSL_REAL(z), GSL_IMAG(z));
-        }
-      }
-      fprintf(f, "\n");     /* without it the next register shared this line and was lost on loading */
-      break;
-    }
-    }
+    char address[16];
+    snprintf(address, sizeof address, "%d", i);
+    write_register(f, address, &registers[i].value);
   }
+  for (int i = 0; i < named_register_count; i++) write_register(f, named_registers[i].name, &named_registers[i].value);
   if (fclose(f) != 0) return mm_perror("fclose");
   return 0;
 }
@@ -279,8 +402,14 @@ int registers_read_file(const char* filename) {
     if (*p == '\0' || *p == '\n' || *p == '\r' || *p == '#') continue;
 
     int index = -1, used = 0;
-    char type[32];
-    if (sscanf(p, "REG %d %31s%n", &index, type, &used) != 2 || index < 0 || index >= MAX_REG) { skipped++; continue; }
+    char address[64], type[32];
+    if (sscanf(p, "REG %63s %31s%n", address, type, &used) != 2) { skipped++; continue; }
+    if (isdigit((unsigned char)address[0])) {          /* a number: all digits, in range */
+      char *end;
+      long v = strtol(address, &end, 10);
+      if (*end || v < 0 || v >= MAX_REG) { skipped++; continue; }
+      index = (int)v;
+    } else if (!register_name_ok(address)) { skipped++; continue; }
     p += used;
 
     stack_element el;
@@ -335,7 +464,8 @@ int registers_read_file(const char* filename) {
     }
     if (!ok) { skipped++; continue; }
 
-    if (registers[index].occupied) free_element(&registers[index].value);   /* the same register twice: the last one stays */
+    if (index < 0) { named_store(address, el); continue; }                  /* the same register twice: the last one stays */
+    if (registers[index].occupied) free_element(&registers[index].value);
     registers[index].value = el;
     registers[index].occupied = true;
   }
@@ -349,12 +479,6 @@ void load_registers_from_file(const char* filename) {
   if (registers_read_file(filename) >= 0) printf("Registers loaded from %s\n", filename);
 }
 
-#include <stdbool.h>
-
-#define MAX_REG 64
-
-extern Register registers[MAX_REG];  // Your global register array
-
 void find_first_free_register(Stack *stack) {
   for (int i = 0; i < MAX_REG; ++i) {
     if (!registers[i].occupied) {
@@ -362,7 +486,7 @@ void find_first_free_register(Stack *stack) {
       return;
     }
   }
-  printf("All registers are occupied\n");    
+  mm_error("ffr: all %d numbered registers are in use", MAX_REG);
 }
 
 /* ---- view regs, edit regs ---------------------------------------------------------- */
@@ -433,33 +557,54 @@ static const char *type_word(int type) {
   return "?";
 }
 
-/* The occupied registers as a table: number, type, value (a long value is
-   cut; n rcl view shows a matrix in full). */
-int view_registers(void) {
-  int used = 0;
-  for (int i = 0; i < MAX_REG; i++) used += registers[i].occupied;
-  if (!used) { printf("no register is in use (x n sto stores one)\n"); return 0; }
-  ViewBuf b = {0};
-  char title[96];
-  snprintf(title, sizeof title, "%d of %d registers in use; n rcl view shows a matrix in full", used, MAX_REG);
-  viewbuf_printf(&b, "reg  type     value\n");
-  for (int i = 0; i < MAX_REG; i++) {
-    if (!registers[i].occupied) continue;
-    char val[512];
-    value_preview(&registers[i].value, val, sizeof val, 64);
-    viewbuf_printf(&b, "%3d  %-7s  %s\n", i, type_word(registers[i].value.type), val);
+/* The registers in use as a table: number or name, type, value (a long
+   value is cut; reg rcl view shows a matrix in full). With a prefix, the
+   named ones that begin with it. */
+int view_registers(const char *prefix) {
+  size_t pl = prefix ? strlen(prefix) : 0;
+  int numbered = 0, named = 0, width = 3;
+  if (!pl) for (int i = 0; i < MAX_REG; i++) numbered += registers[i].occupied;
+  for (int i = 0; i < named_register_count; i++) {
+    if (pl && strncmp(named_registers[i].name, prefix, pl) != 0) continue;
+    named++;
+    int l = (int)strlen(named_registers[i].name);
+    if (l > width) width = l;
   }
-  view_show(title, b.s, 1, 5, 8);
+  if (!numbered && !named) {
+    if (pl) printf("no register has a name that begins with %s\n", prefix);
+    else printf("no register is in use (x n sto stores one, x \"name\" sto a named one)\n");
+    return 0;
+  }
+  ViewBuf b = {0};
+  char title[160];
+  if (pl) snprintf(title, sizeof title, "%d register%s with a name beginning %s", named, named == 1 ? "" : "s", prefix);
+  else snprintf(title, sizeof title, "%d numbered and %d named register%s in use; reg rcl view shows a matrix in full",
+                numbered, named, named == 1 ? "" : "s");
+  viewbuf_printf(&b, "%-*s  type     value\n", width, "reg");
+  char val[512];
+  if (!pl)
+    for (int i = 0; i < MAX_REG; i++) {
+      if (!registers[i].occupied) continue;
+      value_preview(&registers[i].value, val, sizeof val, 64);
+      viewbuf_printf(&b, "%3d%*s  %-7s  %s\n", i, width - 3, "", type_word(registers[i].value.type), val);
+    }
+  for (int i = 0; i < named_register_count; i++) {
+    if (pl && strncmp(named_registers[i].name, prefix, pl) != 0) continue;
+    value_preview(&named_registers[i].value, val, sizeof val, 64);
+    viewbuf_printf(&b, "%-*s  %-7s  %s\n", width, named_registers[i].name, type_word(named_registers[i].value.type), val);
+  }
+  view_show(title, b.s, 1, width + 2, 8);
   viewbuf_free(&b);
   return 0;
 }
 
 static const char regs_help[] =
-  "# MM-41: the registers. One per line:  REG n TYPE value\n"
+  "# MM-41: the registers. One per line:  REG n TYPE value   or   REG name TYPE value\n"
   "#   REG 0 REAL 2.5            REG 1 STRING \"text\"         REG 2 COMPLEX (1,2)\n"
   "#   REG 3 DECIMAL 0.10        REG 4 MATRIX_REAL rows cols v v v ...   (row by row)\n"
-  "#   REG 5 MATRIX_COMPLEX rows cols (re,im) (re,im) ...\n"
-  "# n runs from 0 to 63. Delete a line to clear that register; add one to fill it.\n"
+  "#   REG rate REAL 4.5         REG 5 MATRIX_COMPLEX rows cols (re,im) (re,im) ...\n"
+  "# n runs from 0 to 999; a name is a letter, then letters, digits, _ and . (loan.rate).\n"
+  "# Delete a line to clear that register; add one to fill it.\n"
   "# Lines starting with # are ignored. Save and quit to store them; quit your editor\n"
   "# with an error (vim :cq) to leave the registers as they were.\n";
 
@@ -484,7 +629,7 @@ int edit_registers(void) {
         fprintf(stderr, "  no register was changed; your text is kept in %s\n", path);
         keep = true;
       } else {
-        int used = 0;
+        int used = named_register_count;
         for (int i = 0; i < MAX_REG; i++) used += registers[i].occupied;
         printf("%d register%s in use\n", used, used == 1 ? "" : "s");
         rc = 0;

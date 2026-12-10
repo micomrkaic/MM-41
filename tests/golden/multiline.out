@@ -1,0 +1,80 @@
+5.000000
+-1.000000
+0.000000
+1.000000
+6.000000
+-2.000000
+and # this is no comment
+a ; in a string
+: hyp dup * \ a squared
+    swap dup * \ b squared
+    + sqrt ;
+: sgn dup 0 gt if drop 1
+    else 0 lt if -1 else 0 then
+    then ;
+ 0.              hyp: dup * \ a squared
+                      swap dup * \ b squared
+                      + sqrt
+ 1.              sgn: dup 0 gt if drop 1
+                      else 0 lt if -1 else 0 then
+                      then
+ 2.             grid: 3 0 do
+                      2 0 do j 10 * i + loop
+                      loop
+ 3.             det2: [1 2;
+                      3 4] det
+ 4.              say: "a ; in a string"
+                      "and # this is no comment"
+25.000000
+Error: Definition of 'one' must end with ';' (nothing but a comment may follow it on the line)
+Error: Definition of 'two' must end with ';' (nothing but a comment may follow it on the line)
+3.000000
+Error: the definition of 'open' has no closing ';' (an empty line ends an unfinished definition)
+still here
+7 words saved
+  (no words defined)
+5.000000
+-1.000000
+: sgn dup 0 gt if drop 1
+    else 0 lt if -1 else 0 then
+    then ;
+5.000000
+8.000000
+2.000000
+-2.000000
+[lines 0.1]
+               hyp: dup * \ a squared
+                    swap dup * \ b squared
+                    + sqrt
+              cube: dup dup
+                    * *
+              avg3: + + \ the sum
+                    3 /
+              last: [1 2;
+                    3 4] det
+Deleted sq
+Deleted hyp
+Error: delword: no word of yours is named 'nosuch' (listwords shows them)
+ 0.              sgn: dup 0 gt if drop 1
+                      else 0 lt if -1 else 0 then
+                      then
+ 1.             grid: 3 0 do
+                      2 0 do j 10 * i + loop
+                      loop
+ 2.             det2: [1 2;
+                      3 4] det
+ 3.              say: "a ; in a string"
+                      "and # this is no comment"
+ 4.            three: 1
+                      # not a script comment here
+                      2 +
+8.000000
+16.000000
+: quad 2 *
+    2 * ;
+Error: eval: the definition of 'never' has no closing ';'
+Error: /home/claude/mm-41/tests/golden/multiline.rpn: the definition of 'unfinished' has no closing ';'
+
+[0] 𝒮 : "nosuch"
+[1] 𝒮 : ": never 1 +"
+[exit 1]

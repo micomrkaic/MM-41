@@ -50,7 +50,8 @@
 void evaluate_line(Stack *stack, char* line) {
   int def = is_word_definition(line);
   if (def != 0) {
-    // definition line (accepted or rejected) is already handled; do not lex it
+    // a definition line (accepted, rejected, or taken into one still open) is handled; do not lex it
+    if (def == 2) skip_stack_printing = true;
     return;
   }
 
@@ -214,6 +215,7 @@ int run_batch(Stack *stack, char *fname) {
     line[strcspn(line, "\r\n")] = '\0';
     evaluate_line(stack, line);
   }
+  definition_end_of_input(fname);
   free(line);
   fclose(f);
   completed_batch = true;

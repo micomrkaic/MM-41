@@ -99,6 +99,10 @@ int  save_words_to_file(void);
 int  load_words_from_file(void);
 int  words_write_file(const char *path, const char *heading);   /* the user words, "name body" a line */
 int  words_read_file(const char *path);                         /* replaces them; 0 if every line compiled */
+int  words_define_file(const char *path, int *defined);         /* adds to them; 0 if every one compiled */
+void word_print(FILE *out, const user_word *w, const char *lead, const char *after);   /* ": name body ;", lines kept */
+bool definition_open(void);                                     /* a ": name ..." awaits its ; */
+void definition_end_of_input(const char *where);                /* the input ended first: report, forget */
 int  autoload_words(void);                     /* at startup: silent when there is no file */
 
 #endif // WORDS_H

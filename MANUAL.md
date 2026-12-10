@@ -103,10 +103,10 @@ vector) · `cumsum_r cumsum_c` · `roots pval` (coefficients highest degree firs
 ## Strings, registers, dates
 
 `scon` · `s start end substr` · `s2u s2l slen srev int2str` · `"1 2 +" eval`.
-`x n sto` · `n rcl` · `pr ffr saveregs loadregs clregs` (64 registers, any type).
+`x n sto` · `n rcl` (registers 0–999, any type) · named registers: `x "rate" sto` · `"rate" rcl` (a letter, then letters, digits, `_` and `.`; Tab completes after the quote) · `reg clreg` · `pr ffr saveregs loadregs clregs`.
 `view` — the top of the stack in full, a matrix as a table with rows and columns
 numbered from 0, paged when larger than the screen (less scrolls sideways) ·
-`view regs` · `view words`. `edit` — the matrix on top in `$VISUAL`/`$EDITOR`
+`view regs` · `view regs loan.` (the named registers that begin so) · `view words`. `edit` — the matrix on top in `$VISUAL`/`$EDITOR`
 as a text table (or in the prompt's own form, `[1 2; 3 4]`), read back on save and quit (`undo` restores; a text that
 cannot be read changes nothing and is kept) · `edit new` · `edit regs` ·
 `edit words` · `edit <name>`.
@@ -125,14 +125,19 @@ calendars `"us" usehol` / `"si" usehol` (built-in rules, saved in config) or
 ## Words
 
 ```
-: sq dup * ;                      one line; nothing after the ;
+: sq dup * ;                      nothing but a comment after the ;
 : fac dup 1 gt if dup 1 - fac * then ;
 : sum 0 swap 1 + 1 do i + loop ;
+: hyp  dup *        \ a definition may go over lines:
+       swap dup *   \ it ends at the ; and is kept as written
+       + sqrt ;
 ```
+A line with `:` and no `;` opens a definition (prompt `...>`); an empty line
+gives it up; in a script an unfinished one is an error.
 Control words inside definitions: `flag if ... else ... then` ·
 `begin ... flag until` · `begin ... flag while ... repeat` ·
 `limit start do ... loop` / `n +loop` with `i`, `j`.
-`listwords` · `help name` / `"name" usage` · `manual` / `manual <chapter or word>` (the user manual in the pager) · line forms: `help name`, and `use name` / `unuse` / `load` / `run` / `batch` / `usehol name` for `"name" use` etc. when typed alone on a line · `"name" delword` · `clrwords` · `savewords` /
+`listwords` · `help name` / `"name" usage` · `manual` / `manual <chapter or word>` (the user manual in the pager) · line forms: `help name`, and `use name` / `unuse` / `load` / `run` / `batch` / `usehol name` for `"name" use` etc. when typed alone on a line · `"name" delword` (or `n delword`) · `clrwords` · `savewords` /
 `loadwords` (`user_words.txt`, loaded at startup) · `listmacros`.
 
 ## Modules

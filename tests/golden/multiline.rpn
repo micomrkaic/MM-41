@@ -1,0 +1,63 @@
+# definitions over several lines: they end at the ;
+: hyp  dup *        \ a squared
+       swap dup *   \ b squared
+       + sqrt ;
+3 4 hyp .
+: sgn  dup 0 gt if drop 1
+       else 0 lt if -1 else 0 then
+       then ;      \ the sign of a number
+-3 sgn . 0 sgn . 8 sgn .
+: grid 3 0 do
+         2 0 do j 10 * i + loop
+       loop
+;
+grid depth . clst
+: det2 [1 2;
+        3 4] det ;
+det2 .
+: say "a ; in a string"
+      "and # this is no comment" ;
+say . .
+"hyp" usage
+"sgn" usage
+listwords
+# one line still works, a comment may follow the ;
+: sq dup * ; \ the square
+5 sq .
+: one 1 ; 5
+: two 2 ; ;
+# a # comment line inside a definition belongs to it
+: three 1
+# not a script comment here
+  2 + ;
+three .
+# an empty line gives the definition up
+
+: open 1 +
+
+"still here" .
+# the file's words survive saving and loading
+savewords
+clrwords
+listwords
+loadwords
+3 4 hyp . -3 sgn .
+"sgn" usage
+# word modules: indented lines continue the word above
+"tests/golden/lines.mm" use
+3 4 hyp . 2 cube . 1 2 3 avg3 . last .
+listmacros
+"lines" unuse
+# delword by name or number
+"sq" delword
+0 delword
+"nosuch" delword
+listwords
+# a definition given to eval has to be whole (\n in a string is a new line)
+": dbl 2 * ;" eval 4 dbl .
+": quad 2 *\n 2 * ;" eval 4 quad .
+"quad" usage
+": never 1 +" eval
+# and a definition still open when the file ends is an error
+: unfinished 1 2
+  +

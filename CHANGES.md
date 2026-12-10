@@ -1,5 +1,59 @@
 # MM-41 changes
 
+## MM-41 2.7
+
+- **Named registers.** A string in the place of the register number names
+  a register: `6.5 "rate" sto` makes it, `"rate" rcl` reads it, `"rate"
+  clreg` empties it. A name is a letter, then letters, digits, `_` and
+  `.`, at most 31 characters, case sensitive; since it only appears in
+  quotes it cannot clash with a command or a word. There is no limit on
+  their number. Tab completes a name after the opening quote. The `std`
+  storage arithmetic works on a name as on a number (`5 "count" sto_add`),
+  and `saveregs`, `loadregs`, `view regs` and `edit regs` carry the names.
+- **Groups instead of banks.** Names that begin alike are a group:
+  `view regs loan.` lists `loan.amount`, `loan.rate`, `loan.term` and
+  nothing else (`"loan." viewgroup` as a command). That is all a bank of
+  registers would have given, without a current-bank state to lose track
+  of.
+- **1000 numbered registers**, 0–999, in place of 64. `reg clreg` empties
+  one register, by number or name (new; `clregs` still empties all). `pr`
+  no longer draws a grid of 64 boxes: it says how many are in use and
+  lists the numbers, as ranges, and the names.
+- **Definitions over several lines.** A line with `:` and no `;` opens a
+  definition; the prompt turns to `...>` and the lines belong to the word
+  up to the one with the `;`. The lines and their comments are kept:
+  `"name" usage`, `listwords`, `savewords`, `edit <name>` and `edit words`
+  show the word as it was written (runs of blanks reduced to one). The
+  same holds in scripts, in word modules and in the files `edit` opens;
+  in the `name body` form of those files an indented line continues the
+  word above. A matrix literal may go over lines inside a definition, a
+  string may not.
+- An empty line gives an unfinished definition up: the way out at the
+  prompt when the `;` was forgotten (Ctrl-D does the same), an error in a
+  script, as is a definition still open when the script ends. The name is
+  checked on its own line, so a taken name is refused before the body is
+  typed.
+- The tutorial has both: a three-line word in chapter 3 and named
+  registers in chapter 4. A lesson can now ask for several lines.
+- `"name" delword` deletes a word by name, which is what the help and the
+  manual had been saying; the number from `listwords` still works.
+
+What behaves differently from 2.6.1:
+
+- A `\` or `#` comment ends with its line. Inside a definition it used to
+  swallow the rest of the body, which on one line was the same thing.
+- A line beginning with `:` that has no `;` used to be an error at once;
+  now it waits for the rest. The message comes with the empty line, or at
+  the end of the script.
+- A comment may follow the `;` of a definition on the same line.
+- In `user_words.txt` and in word modules a line that begins with a blank
+  now continues the word on the line above. Files written by `savewords`
+  never had such lines.
+- `pr` prints differently, and the messages of `sto` and `rcl` for a bad
+  register are reworded (they name the range and the named form).
+- `rcl` with a string used to be a type error; it now looks for the
+  register of that name.
+
 ## MM-41 2.6.1
 
 - **`edit` reads the calculator's own matrix form.** Typing `[1 2 3]` or

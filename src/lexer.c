@@ -410,11 +410,15 @@ static Token lex_matrix_inline_j(Lexer* lexer) {
 }
 
 Token next_token(Lexer* lexer) {
-  skip_whitespace(lexer);
-
-  char c = peek(lexer);
+  char c;
+  for (;;) {
+    skip_whitespace(lexer);
+    c = peek(lexer);
+    if (c != '\\' && c != '#') break;
+    /* a comment, to the end of its line: the body of a word may have more lines */
+    while (peek(lexer) != '\0' && peek(lexer) != '\n') lexer->pos++;
+  }
   if (c == '\0') return make_token(TOK_EOF, "<EOF>");
-  if (c == '\\' || c == '#') return make_token(TOK_EOF, "<EOF>");   /* comment to end of line */
 
   if (starts_number(lexer)) return lex_number(lexer);
   if (c == '(') return lex_complex(lexer);

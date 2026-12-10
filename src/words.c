@@ -191,19 +191,84 @@ static int validate_name(const char *name) {
   return 0;
 }
 
+/* A body as it is kept: each line trimmed and its runs of blanks reduced to
+   one (not inside a string), empty lines dropped, the lines joined by '\n'.
+   A one-line body is what it always was; a body written over several lines
+   keeps its lines, and the comments on them, for listwords, usage,
+   savewords and edit. */
 static char *normalise(const char *body) {
-  /* collapse whitespace runs and trim, so listwords/savewords are tidy */
   size_t n = strlen(body);
   char *out = malloc(n + 1);
   if (!out) return NULL;
-  size_t o = 0; bool sp = true;
+  size_t o = 0, line_start = 0;
+  bool sp = true, in_str = false, in_comment = false;
   for (size_t i = 0; i < n; i++) {
-    if (isspace((unsigned char)body[i])) { if (!sp) { out[o++] = ' '; sp = true; } }
-    else { out[o++] = body[i]; sp = false; }
+    char c = body[i];
+    if (c == '\n' || c == '\r') {
+      while (o > line_start && out[o - 1] == ' ') o--;
+      if (o > line_start) { out[o++] = '\n'; line_start = o; }
+      sp = true; in_str = false; in_comment = false;
+      continue;
+    }
+    if (in_str) {
+      out[o++] = c;
+      if (c == '\\' && body[i + 1] && body[i + 1] != '\n') out[o++] = body[++i];
+      else if (c == '"') in_str = false;
+      continue;
+    }
+    if (isspace((unsigned char)c)) { if (!sp) { out[o++] = ' '; sp = true; } continue; }
+    if (!in_comment) {
+      if (c == '"') in_str = true;
+      else if (c == '\\' || c == '#') in_comment = true;
+    }
+    out[o++] = c; sp = false;
   }
-  while (o > 0 && out[o - 1] == ' ') o--;
+  while (o > 0 && (out[o - 1] == ' ' || out[o - 1] == '\n')) o--;
   out[o] = '\0';
   return out;
+}
+
+/* The comment on a line of a body, NULL if it has none. */
+static const char *comment_on(const char *line, const char *end) {
+  bool in_str = false;
+  for (const char *p = line; p < end; p++) {
+    if (in_str) { if (*p == '\\' && p + 1 < end) p++; else if (*p == '"') in_str = false; }
+    else if (*p == '"') in_str = true;
+    else if (*p == '\\' || *p == '#') return p;
+  }
+  return NULL;
+}
+
+/* A definition as it is typed: ": name body ;", a body of several lines
+   with the later ones indented under `lead`, and the ; on a line of its own
+   when the last line ends in a comment (which would swallow it). */
+void word_print(FILE *out, const user_word *w, const char *lead, const char *after) {
+  fprintf(out, "%s: %s ", lead, w->name);
+  const char *p = w->body, *last = p;
+  for (;;) {
+    const char *e = strchr(p, '\n');
+    size_t len = e ? (size_t)(e - p) : strlen(p);
+    fprintf(out, "%.*s", (int)len, p);
+    last = p;
+    if (!e) break;
+    fprintf(out, "\n%s    ", lead);
+    p = e + 1;
+  }
+  if (comment_on(last, last + strlen(last))) fprintf(out, "\n%s;", lead);
+  else fprintf(out, "%s;", w->body[0] ? " " : "");
+  fprintf(out, "%s\n", after ? after : "");
+}
+
+/* A word as a words file holds it: name and first line, the further lines
+   indented. */
+static void write_entry(FILE *f, const user_word *w) {
+  fprintf(f, "%s ", w->name);
+  for (const char *p = w->body; ; ) {
+    const char *e = strchr(p, '\n');
+    if (!e) { fprintf(f, "%s\n", p); break; }
+    fprintf(f, "%.*s\n    ", (int)(e - p), p);
+    p = e + 1;
+  }
 }
 
 static int grow(user_word **tab, int *cap, int count) {
@@ -237,33 +302,130 @@ int define_word(const char *name, const char *body, bool is_macro) {
   }
   w->body = norm; w->code = code; w->ncode = ncode; w->is_macro = is_macro;
   w->module[0] = '\0';
-  if (!is_macro && (!batch_mode || verbose_mode)) printf("New word %s <- %s\n", w->name, w->body);
+  if (!is_macro && (!batch_mode || verbose_mode)) {
+    int lines = 1;
+    for (const char *q = w->body; *q; q++) lines += *q == '\n';
+    if (lines == 1) printf("New word %s <- %s\n", w->name, w->body);
+    else printf("New word %s (%d lines; \"%s\" usage shows it)\n", w->name, lines, w->name);
+  }
   return 0;
 }
 
-/* ": name body ;" on one line. */
+/* The first ; of a definition that is not in a string, a matrix or a
+   comment: the one that ends it. NULL if there is none yet. */
+static const char *closing_semicolon(const char *s) {
+  int depth = 0;
+  bool in_str = false;
+  for (const char *p = s; *p; p++) {
+    if (in_str) {                                        /* a string ends with its line at the latest */
+      if (*p == '\\' && p[1] && p[1] != '\n') p++;
+      else if (*p == '"' || *p == '\n') in_str = false;
+      continue;
+    }
+    switch (*p) {
+    case '"': in_str = true; break;
+    case '[': depth++; break;
+    case ']': if (depth > 0) depth--; break;
+    case '\\': case '#':
+      while (p[1] && p[1] != '\n') p++;
+      break;
+    case ';': if (depth == 0) return p; break;
+    default: break;
+    }
+  }
+  return NULL;
+}
+
+/* A definition that has been begun and not yet closed: its text so far. */
+static char *open_def;
+
+bool definition_open(void) { return open_def != NULL; }
+
+static void open_name(char *out, size_t n) {
+  const char *p = open_def ? open_def : "";
+  while (isspace((unsigned char)*p) || *p == ':') p++;
+  size_t k = 0;
+  while (p[k] && !isspace((unsigned char)p[k]) && k + 1 < n) { out[k] = p[k]; k++; }
+  out[k] = '\0';
+}
+
+/* The input has ended (a file, a string given to eval, the script) with a
+   definition still open: say so and forget it. */
+void definition_end_of_input(const char *where) {
+  if (!open_def) return;
+  char name[MAX_WORD_NAME + 8];
+  open_name(name, sizeof name);
+  free(open_def); open_def = NULL;
+  mm_error("%s: the definition of '%s' has no closing ';'", where, name[0] ? name : "?");
+}
+
+/* ": name body ;", on one line or over several: a line that begins a
+   definition and does not close it keeps the lines that follow until the
+   one with the ; -- an empty line gives the definition up. Returns 0 if
+   the line is not part of a definition, 1 if it completed one, 2 if it was
+   taken into one that is still open, -1 on an error. */
 int is_word_definition(const char *s) {
-  while (isspace((unsigned char)*s)) s++;
-  if (*s != ':') return 0;
-  s++;
-  while (isspace((unsigned char)*s)) s++;
-  const char *ns = s;
-  while (*s && !isspace((unsigned char)*s)) s++;
+  if (!open_def) {
+    const char *p = s;
+    while (isspace((unsigned char)*p)) p++;
+    if (*p != ':') return 0;
+  } else {
+    const char *p = s;
+    while (isspace((unsigned char)*p)) p++;
+    if (!*p) {
+      char name[MAX_WORD_NAME + 8];
+      open_name(name, sizeof name);
+      free(open_def); open_def = NULL;
+      if (batch_mode) return mm_error("the definition of '%s' has no closing ';' (an empty line ends an unfinished definition)", name[0] ? name : "?");
+      printf("the definition of %s is given up (no ;)\n", name[0] ? name : "the word");
+      return -1;
+    }
+  }
+  /* the text so far, with this line */
+  size_t have = open_def ? strlen(open_def) : 0, add = strlen(s);
+  char *text = xrealloc(open_def, have + add + 2);
+  if (have) text[have++] = '\n';
+  memcpy(text + have, s, add + 1);
+  open_def = text;
+
+  const char *semi = closing_semicolon(text);
+  if (!semi) {                                           /* more lines to come */
+    if (have) return 2;
+    /* the first line: the name has to be there and has to be a good one,
+       so a wrong one is told now and not five lines on */
+    char first[MAX_WORD_NAME + 32];
+    open_name(first, sizeof first);
+    if (first[0] && validate_name(first) == 0) return 2;
+    if (!first[0]) mm_error("Missing word name after ':'");
+    free(open_def); open_def = NULL;
+    return -1;
+  }
+
+  open_def = NULL;                                       /* closed, one way or the other */
+  int rc = -1;
+  const char *p = text;
+  while (isspace((unsigned char)*p)) p++;
+  p++;                                                   /* the colon */
+  while (isspace((unsigned char)*p)) p++;
+  const char *ns = p;
+  while (p < semi && !isspace((unsigned char)*p)) p++;
   char name[MAX_WORD_NAME + 32];
-  size_t nl = (size_t)(s - ns);
+  size_t nl = (size_t)(p - ns);
   if (nl >= sizeof name) nl = sizeof name - 1;
   memcpy(name, ns, nl); name[nl] = '\0';
-  if (nl == 0) { mm_error("Missing word name after ':'"); return -1; }
 
-  const char *end = s + strlen(s);
-  while (end > s && isspace((unsigned char)end[-1])) end--;
-  if (end == s || end[-1] != ';') { mm_error("Definition of '%s' must end with ';'", name); return -1; }
-  end--;
-  char *body = strndup(s, (size_t)(end - s));
-  if (!body) { mm_error("Out of memory"); return -1; }
-  int rc = define_word(name, body, false);
-  free(body);
-  return rc == 0 ? 1 : -1;
+  const char *after = semi + 1;
+  while (isspace((unsigned char)*after)) after++;
+  if (nl == 0) mm_error("Missing word name after ':'");
+  else if (*after && *after != '\\' && *after != '#')
+    mm_error("Definition of '%s' must end with ';' (nothing but a comment may follow it on the line)", name);
+  else {
+    char *body = xstrndup(p, (size_t)(semi - p));
+    rc = define_word(name, body, false) == 0 ? 1 : -1;
+    free(body);
+  }
+  free(text);
+  return rc;
 }
 
 /* ======================= execution ======================= */
@@ -344,9 +506,22 @@ int exec_word(Stack *stack, user_word *w) {
 
 /* ======================= listing / deleting ======================= */
 
+/* A body in a listing: its further lines under the first, `col` columns in. */
+static void print_body(const char *body, int col) {
+  for (const char *p = body; ; ) {
+    const char *e = strchr(p, '\n');
+    if (!e) { printf("%s\n", p); break; }
+    printf("%.*s\n%*s", (int)(e - p), p, col, "");
+    p = e + 1;
+  }
+}
+
 static void list_table(user_word *tab, int n, const char *what) {
   if (n == 0) { printf("  (no %s defined)\n", what); return; }
-  for (int i = 0; i < n; i++) printf("%2d. %16s: %s\n", i, tab[i].name, tab[i].body);
+  for (int i = 0; i < n; i++) {
+    printf("%2d. %16s: ", i, tab[i].name);
+    print_body(tab[i].body, 22);
+  }
 }
 
 void list_words(void)  { list_table(words, word_count, "words"); }
@@ -357,20 +532,31 @@ void list_macros(void) {
     printf("[%s %s]\n", word_modules[m].name, word_modules[m].version);
     for (int i = 0; i < macro_count; i++)
       if (strcmp(macros[i].module, word_modules[m].name) == 0)
-        printf("  %16s: %s\n", macros[i].name, macros[i].body);
+        { printf("  %16s: ", macros[i].name); print_body(macros[i].body, 20); }
   }
 }
 
 void delete_word(Stack *stack) {
   if (word_depth > 0) { mm_error("delword cannot run inside a word"); return; }
   stack_element a = pop(stack);
-  if (a.type != TYPE_REAL || !whole_in(a.real, 0, 1e9)) {
+  int index = -1;
+  if (a.type == TYPE_STRING) {            /* by name, as the listing spells it */
+    for (int i = 0; i < word_count; i++)
+      if (strcmp(words[i].name, a.string) == 0) { index = i; break; }
+    if (index < 0) {
+      mm_error("delword: no word of yours is named '%s' (listwords shows them)", a.string);
+      stack_element_free(&a);
+      return;
+    }
     stack_element_free(&a);
-    mm_error("delword: needs the word's number from listwords");
+  } else if (a.type != TYPE_REAL || !whole_in(a.real, 0, 1e9)) {
+    stack_element_free(&a);
+    mm_error("delword: needs the word's name in quotes, or its number from listwords");
     return;
+  } else {
+    index = (int)a.real;
+    if (index < 0 || index >= word_count) { mm_error("delword: no word number %d", index); return; }
   }
-  int index = (int)a.real;
-  if (index < 0 || index >= word_count) { mm_error("delword: no word number %d", index); return; }
   printf("Deleted %s\n", words[index].name);
   free_word(&words[index]);
   memmove(&words[index], &words[index + 1], (size_t)(word_count - index - 1) * sizeof *words);
@@ -398,10 +584,116 @@ int save_words_to_file(void) {
   FILE *f = fopen(path, "w");
   if (!f) return mm_perror(path);
   fprintf(f, "# MM-41 user words: name followed by the body\n");
-  for (int i = 0; i < word_count; i++) fprintf(f, "%s %s\n", words[i].name, words[i].body);
+  fprintf(f, "# (the further lines of a longer word are indented)\n");
+  for (int i = 0; i < word_count; i++) write_entry(f, &words[i]);
   if (fclose(f) != 0) return mm_perror(path);
   printf("%d word%s saved\n", word_count, word_count == 1 ? "" : "s");
   return 0;
+}
+
+/* A words file (user_words.txt, a word module, what edit writes) holds one
+   word after another: its name and body on a line, the body's further
+   lines indented under it; or the definition as it is typed, ": name body ;",
+   which runs to its ; however many lines that takes. Empty lines are
+   skipped; a line beginning with # or \ at the margin is a comment. */
+typedef struct { FILE *f; char *line; size_t cap; char *held; int lineno, held_no; } WordReader;
+
+/* The next line, without its line end; NULL at the end of the file. */
+static char *reader_line(WordReader *r, int *no) {
+  if (r->held) {
+    free(r->line);
+    r->line = r->held; r->held = NULL; r->cap = strlen(r->line) + 1;
+    *no = r->held_no;
+    return r->line;
+  }
+  ssize_t n = getline(&r->line, &r->cap, r->f);
+  if (n < 0) return NULL;
+  while (n > 0 && (r->line[n - 1] == '\n' || r->line[n - 1] == '\r')) r->line[--n] = '\0';
+  *no = ++r->lineno;
+  return r->line;
+}
+
+static void reader_close(WordReader *r) { free(r->line); free(r->held); if (r->f) fclose(r->f); }
+
+static void append_body_line(char **body, const char *text) {
+  size_t have = strlen(*body), add = strlen(text);
+  *body = xrealloc(*body, have + add + 2);
+  (*body)[have] = '\n';
+  memcpy(*body + have + 1, text, add + 1);
+}
+
+/* 1: an entry (name and body are the caller's to free, *line where it began);
+   2: a comment line at the margin, in *comment (the caller's to free), when
+      the caller asks for them;
+   0: the end of the file; -1: an entry that makes no sense, reported. */
+static int next_entry(WordReader *r, const char *path, char **name, char **body, int *line, char **comment) {
+  for (;;) {
+    int no;
+    char *raw = reader_line(r, &no);
+    if (!raw) return 0;
+    char *p = raw;
+    while (isspace((unsigned char)*p)) p++;
+    char *e = p + strlen(p);
+    while (e > p && isspace((unsigned char)e[-1])) e--;
+    *e = '\0';
+    if (!*p) continue;
+    if (*p == '#' || *p == '\\') {
+      if (comment) { *comment = xstrdup(p); return 2; }
+      continue;
+    }
+    *line = no;
+    if (*p == ':') {                                   /* : name body ;  to its ; */
+      char *text = xstrdup(p);
+      const char *semi;
+      while (!(semi = closing_semicolon(text))) {
+        int no2;
+        char *more = reader_line(r, &no2);
+        if (!more) {
+          mm_error("%s, line %d: definition does not end with ';'", path, no);
+          free(text);
+          return -1;
+        }
+        append_body_line(&text, more);
+      }
+      const char *q = text + 1;
+      while (isspace((unsigned char)*q)) q++;
+      const char *ns = q;
+      while (q < semi && !isspace((unsigned char)*q)) q++;
+      const char *after = semi + 1;
+      while (isspace((unsigned char)*after)) after++;
+      if (*after && *after != '\\' && *after != '#') {
+        mm_error("%s, line %d: nothing but a comment may follow the ';' of a definition", path, no);
+        free(text);
+        return -1;
+      }
+      *name = xstrndup(ns, (size_t)(q - ns));
+      *body = xstrndup(q, (size_t)(semi - q));
+      free(text);
+      return 1;
+    }
+    char *ns = p;                                      /* name body, further lines indented */
+    while (*p && !isspace((unsigned char)*p)) p++;
+    *name = xstrndup(ns, (size_t)(p - ns));
+    while (isspace((unsigned char)*p)) p++;
+    *body = xstrdup(p);
+    for (;;) {
+      int no2;
+      char *more = reader_line(r, &no2);
+      if (!more) break;
+      char *m = more;
+      while (isspace((unsigned char)*m)) m++;
+      if (!*m) continue;                               /* an empty line */
+      if (more[0] != ' ' && more[0] != '\t') {         /* at the margin: the next word, or a comment */
+        r->held = xstrdup(more); r->held_no = no2;
+        break;
+      }
+      char *me = m + strlen(m);
+      while (me > m && isspace((unsigned char)me[-1])) me--;
+      *me = '\0';
+      append_body_line(body, m);
+    }
+    return 1;
+  }
 }
 
 /* Two passes so a body may refer to a word defined later in the file:
@@ -421,21 +713,11 @@ static int load_table(const char *path, bool is_macro, bool quiet_if_missing) {
   *count = 0;
 
   struct { char *name, *body; int line; } *ent = NULL;
-  int nent = 0, ecap = 0, lineno = 0, rc = 0;
-  char *line = NULL; size_t lcap = 0; ssize_t n;
-  while ((n = getline(&line, &lcap, f)) != -1) {
-    lineno++;
-    char *p = line;
-    while (isspace((unsigned char)*p)) p++;
-    if (!*p || *p == '#') continue;
-    char *ns = p;
-    while (*p && !isspace((unsigned char)*p)) p++;
-    char *name = strndup(ns, (size_t)(p - ns));
-    while (isspace((unsigned char)*p)) p++;
-    char *e = p + strlen(p);
-    while (e > p && isspace((unsigned char)e[-1])) e--;
-    char *body = strndup(p, (size_t)(e - p));
-    if (!name || !body) { free(name); free(body); rc = mm_error("Out of memory"); break; }
+  int nent = 0, ecap = 0, lineno = 0, rc = 0, got;
+  WordReader rd = { .f = f };
+  char *name, *body;
+  while ((got = next_entry(&rd, path, &name, &body, &lineno, NULL)) != 0) {
+    if (got < 0) { rc = -1; continue; }
     if (validate_name(name) != 0) {
       fprintf(stderr, "  (%s, line %d)\n", path, lineno);
       free(name); free(body); rc = -1; continue;
@@ -459,7 +741,8 @@ static int load_table(const char *path, bool is_macro, bool quiet_if_missing) {
       }
     }
   }
-  free(line);
+  rd.f = NULL;
+  reader_close(&rd);
   fclose(f);
 
   /* pass 2: compile; drop what fails */
@@ -492,11 +775,32 @@ int words_write_file(const char *path, const char *heading) {
   FILE *f = fopen(path, "w");
   if (!f) return mm_perror(path);
   if (heading) fputs(heading, f);
-  for (int i = 0; i < word_count; i++) fprintf(f, "%s %s\n", words[i].name, words[i].body);
+  for (int i = 0; i < word_count; i++) write_entry(f, &words[i]);
   if (fclose(f) != 0) return mm_perror(path);
   return 0;
 }
 int words_read_file(const char *path) { return load_table(path, false, false); }
+
+/* Define the words in a file beside the ones there are (edit <name>): 0 if
+   every one compiled; *defined counts them. A name with no body is passed
+   over. */
+int words_define_file(const char *path, int *defined) {
+  FILE *f = fopen(path, "r");
+  if (!f) return mm_perror(path);
+  WordReader rd = { .f = f };
+  char *name, *body;
+  int line, got, rc = 0;
+  *defined = 0;
+  while ((got = next_entry(&rd, path, &name, &body, &line, NULL)) != 0) {
+    if (got < 0) { rc = -1; continue; }
+    const char *b = body;
+    while (isspace((unsigned char)*b)) b++;
+    if (*b) { if (define_word(name, body, false) == 0) (*defined)++; else rc = -1; }
+    free(name); free(body);
+  }
+  reader_close(&rd);
+  return rc;
+}
 int autoload_words(void)        { return load_table(WORDS_PATH, false, true); }
 
 /* ======================= word modules ======================= */
@@ -541,25 +845,20 @@ static int load_word_module(const char *path, const char *fallback_name) {
   snprintf(wm.version, sizeof wm.version, "1.0");
 
   struct { char *name, *body; int line; } *ent = NULL;
-  int nent = 0, ecap = 0, lineno = 0, rc = 0;
-  char *line = NULL; size_t lcap = 0; ssize_t n;
-  while ((n = getline(&line, &lcap, f)) != -1) {
-    lineno++;
-    char *p = line;
-    while (isspace((unsigned char)*p)) p++;
-    char *e = p + strlen(p);
-    while (e > p && isspace((unsigned char)e[-1])) e--;
-    *e = '\0';
-    if (!*p) continue;
-    if (*p == '\\' || *p == '#') {
+  int nent = 0, ecap = 0, lineno = 0, rc = 0, got;
+  WordReader rd = { .f = f };
+  char *name, *body, *note;
+  while ((got = next_entry(&rd, path, &name, &body, &lineno, &note)) != 0) {
+    if (got < 0) { rc = -1; continue; }
+    if (got == 2) {
       /* header: \ module name version summary */
-      char *q = p + 1;
+      char *q = note + 1;
       while (isspace((unsigned char)*q)) q++;
       if (strncmp(q, "module", 6) == 0 && isspace((unsigned char)q[6])) {
-        char name[MAX_WORD_NAME] = "", ver[16] = "";
+        char mname[MAX_WORD_NAME] = "", ver[16] = "";
         int used = 0;
-        if (sscanf(q + 6, "%31s %15s%n", name, ver, &used) >= 1) {
-          snprintf(wm.name, sizeof wm.name, "%s", name);
+        if (sscanf(q + 6, "%31s %15s%n", mname, ver, &used) >= 1) {
+          snprintf(wm.name, sizeof wm.name, "%s", mname);
           if (ver[0]) snprintf(wm.version, sizeof wm.version, "%s", ver);
           char *sm = q + 6 + used;
           while (*sm && isspace((unsigned char)*sm)) sm++;
@@ -567,28 +866,9 @@ static int load_word_module(const char *path, const char *fallback_name) {
           wm.summary = *sm ? xstrdup(sm) : NULL;
         }
       }
+      free(note);
       continue;
     }
-    char *name, *body;
-    if (*p == ':') {                        /* : name body ; */
-      char *q = p + 1;
-      while (isspace((unsigned char)*q)) q++;
-      char *ns = q;
-      while (*q && !isspace((unsigned char)*q)) q++;
-      name = xstrndup(ns, (size_t)(q - ns));
-      while (isspace((unsigned char)*q)) q++;
-      char *end = q + strlen(q);
-      if (end > q && end[-1] == ';') { end--; while (end > q && isspace((unsigned char)end[-1])) end--; }
-      else { mm_error("%s, line %d: definition does not end with ';'", path, lineno); free(name); rc = -1; continue; }
-      body = xstrndup(q, (size_t)(end - q));
-    } else {                                /* name body */
-      char *ns = p;
-      while (*p && !isspace((unsigned char)*p)) p++;
-      name = xstrndup(ns, (size_t)(p - ns));
-      while (isspace((unsigned char)*p)) p++;
-      body = xstrdup(p);
-    }
-    if (!name || !body) { free(name); free(body); rc = mm_error("Out of memory"); break; }
     if (validate_name(name) != 0) {
       fprintf(stderr, "  (%s, line %d)\n", path, lineno);
       free(name); free(body); rc = -1; continue;
@@ -606,7 +886,8 @@ static int load_word_module(const char *path, const char *fallback_name) {
     }
     ent[nent].name = name; ent[nent].body = body; ent[nent].line = lineno; nent++;
   }
-  free(line);
+  rd.f = NULL;
+  reader_close(&rd);
   fclose(f);
 
   /* (re)loading replaces the module's previous words */

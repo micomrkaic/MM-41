@@ -35,7 +35,7 @@ MM-41>> 2 setprec clrtvm 360 n 0.5 i% 300000 pv 0 fv ?pmt
 [5] 𝔻 : -1798.65
 MM-41>> modules
 module       version  words  summary
-core         2.6         96  arithmetic, functions, logic, the stack, words and the session
+core         2.7         96  arithmetic, functions, logic, the stack, words and the session
 decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
 finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
 complex      1.0          7  complex numbers: parts, argument, conjugate, construction
@@ -49,7 +49,7 @@ plot         1.0         25  graphs in the terminal: lines, points, steps, bars,
 matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
 strings      1.0          7  string construction and manipulation
-registers    1.1          9  64 storage registers of any type, with a table view and editing in your editor
+registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
 dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
 programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
 std          1.0         28  standard word module: powers, norms, storage arithmetic, locations
@@ -133,7 +133,9 @@ loads. `"name" usage` tells you which module a command comes from.
   product, reshaping and joining, column/row statistics, polynomial roots and
   evaluation. Real and complex matrices mix.
 - **Words**, compiled at definition time, with `if/else/then`, `begin/until`,
-  `begin/while/repeat`, `do/loop/+loop` and `i`/`j`; recursion allowed.
+  `begin/while/repeat`, `do/loop/+loop` and `i`/`j`; recursion allowed. A
+  definition may go over several lines, commented line by line, and is kept
+  as written.
 - **Statistics and simulation**: `mean sd median quantile corr`, the Advantage
   Pac's `linfit expfit logfit powfit`, multiple regression `ols`/`olstab` with
   standard errors, t/chi-square/F/binomial/Poisson distributions; random
@@ -168,7 +170,9 @@ loads. `"name" usage` tells you which module a command comes from.
   `romberg`, `fzero`, `solve`, `minimize`, `deriv`, `fsum`, `fprod`; a
   function with a parameter is a word that fixes it (`: j2 2 besselj ;` then
   `0 10 @j2 integrate`), and `help` shows such an example for each of them.
-- **Strings, registers, dates and the sun**: 64 registers of any type; date
+- **Strings, registers, dates and the sun**: 1000 numbered registers and any
+  number of named ones (`6.5 "rate" sto`, `"rate" rcl`; `view regs loan.` for a
+  group), of any type; date
   arithmetic; times in the HP-41's H.MMSS (`hms hr hms+ hms-`, `time`, a
   stopwatch; `"17:55" hr`, `sunset sunrise hms-`); workdays with holiday calendars (`workdays`, `workdayplus`,
   Excel's NETWORKDAYS/WORKDAY conventions; built-in US federal and Slovenian

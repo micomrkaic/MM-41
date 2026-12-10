@@ -196,8 +196,20 @@ char* function_name_generator(const char* text, int state) {
   return NULL;
 }
 
+const char *(*completion_quoted_name)(int i) = NULL;
+
 char** function_name_completion(const char* text, int start, int end) {
   (void)end;
+  /* "ra<TAB>: the name of a register, if one begins so */
+  if (start > 0 && rl_line_buffer[start - 1] == '"' && completion_quoted_name) {
+    free_names();
+    size_t tl = strlen(text);
+    const char *n;
+    for (int i = 0; (n = completion_quoted_name(i)) != NULL; i++)
+      if (strncmp(n, text, tl) == 0) add_name(n);
+    if (n_names) { rl_attempted_completion_over = 1; return rl_completion_matches(text, name_generator); }
+    return NULL;
+  }
   /* `use co<TAB>`: the first word of the line takes a name -- complete that */
   {
     const char *p = rl_line_buffer;

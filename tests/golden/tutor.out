@@ -2,8 +2,8 @@
 [1mthe tutorial[0m   tutor <n> opens a chapter, examples <n> prints it
      1  The stack                                8 steps
      2  Numbers and functions                    9 steps
-     3  Your own words                           8 steps
-     4  Registers and strings                    8 steps
+     3  Your own words                           11 steps
+     4  Registers and strings                    12 steps
      5  Matrices                                 10 steps
      6  Numerical methods                        8 steps
      7  Finance                                  9 steps
@@ -66,8 +66,8 @@ Error: examples: no chapter 'nosuch' (examples lists them)
 
 [1m3  Your own words[0m  -----------------------------------------------------------  (3/15)
 
-A word is a command you define, Forth style: a colon, the name, the body, a semicolon,
-all on one line. Once defined it is used like any built-in. Define hyp, the hypotenuse
+A word is a command you define, Forth style: a colon, the name, the body, a semicolon.
+Once defined it is used like any built-in. Define hyp, the hypotenuse
 of the two numbers on the stack: square each, add, take the root.
 
   [1mtype:[0m  : hyp dup * swap dup * + sqrt ;
@@ -122,21 +122,28 @@ came from modules, listwords your own.
 
   [1mtype:[0m  listwords
 
-Your words vanish when you quit unless you save them: savewords writes them to
-user_words.txt in the config directory, which is loaded at startup. "hyp" delword
-removes one, clrwords all of them. A long definition is easier to change in an editor
-than to retype: edit hyp opens that word in yours ($EDITOR), edit words all of them. A whole family of related words belongs in a word
-module: a text file name.mm in ~/.config/mm41/modules/, one word per line, loaded with
-use name. help modules explains the format.
+A definition need not fit on one line. A line with a colon and no semicolon opens it,
+the prompt turns to ...> and every line belongs to the word until the one with the ;.
+A \ starts a comment that runs to the end of its line. The lines and the comments are
+kept as you wrote them. Type the three lines: a word that keeps a number between 0
+and 100.
 
-  (Enter continues)
+  [1mtype:[0m  : clamp  dup 100 gt if drop 100 then    \ not above 100
+                  dup 0 lt if drop 0 then        \ not below 0
+         ;
 
-  That is chapter 3. Enter continues with 4, Registers and strings; q leaves (tutor picks up here later).
+"clamp" usage shows it as written. (An empty line at the ...> prompt gives a definition
+up; that is the way out when the ; was forgotten.)
+
+  [1mtype:[0m  "clamp" usage
   Leaving the tutor at 3.9; tutor comes back here, tutor 1 starts over.
 
   Back in chapter 3, Your own words, step 9.
 
-  That is chapter 3. Enter continues with 4, Registers and strings; q leaves (tutor picks up here later).
+"clamp" usage shows it as written. (An empty line at the ...> prompt gives a definition
+up; that is the way out when the ; was forgotten.)
+
+  [1mtype:[0m  "clamp" usage
   tutor            the lesson you are on (or chapter 1)       tutor list    the chapters
   tutor <n>        open chapter n (also: tutor finance)         tutor reset   forget the progress
   in a lesson:     type the line shown (or your own); skip moves on, back returns, again repeats

@@ -1,0 +1,47 @@
+# named registers beside the numbered ones; 1000 of those
+2.5 "rate" sto "rate" rcl .
+360 "loan.term" sto 250000 "loan.amount" sto "a note" "note" sto
+[1 2; 3 4] "m" sto "m" rcl det .
+(1,2) "z" sto 1.5d "price" sto
+7 0 sto 8 999 sto 9 500 sto
+pr
+view regs
+view regs loan.
+view regs nothing.
+"loan." viewgroup
+# a name is used from a word like any other
+: monthly "rate" rcl 1200 / ;
+monthly .
+# storing again replaces
+3 "rate" sto monthly .
+# errors: unknown and bad names, numbers out of range
+"ratee" rcl
+1 "2bad" sto
+1 "has space" sto
+1 "" sto
+1 "a_very_long_register_name_that_runs_past_the_limit" sto
+1 1000 sto
+1 -1 sto
+1 2.5 sto
+1000 rcl
+[1 2] rcl
+1 (1,2) sto
+depth . clst
+# clreg empties one, by name or number, and does not mind an empty one
+"note" clreg 0 clreg "note" clreg 0 clreg "never" clreg
+"note" rcl
+0 rcl
+clst
+pr
+3 clreg
+1000 clreg
+"2bad" clreg
+[1 2] clreg
+clst
+"loan.term" rcl . "m" rcl pm 999 rcl . "price" rcl . "z" rcl .
+ffr .
+# the std words work on a name as on a number
+"data/modules/std.mm" use
+10 "count" sto 5 "count" sto_add "count" rcl .
+clregs
+view regs

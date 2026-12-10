@@ -91,7 +91,15 @@ static void parse(const char *text) {
       chapters[n_chapters].n = 0;
       n_chapters++;
     } else if (line[0] == '>' && (line[1] == ' ' || line[1] == '\0')) {
-      free(cmd); cmd = xstrdup(line[1] ? line + 2 : "");
+      /* several > lines in a step are typed one after the other: a
+         definition written over lines */
+      const char *t = line[1] ? line + 2 : "";
+      if (!cmd) cmd = xstrdup(t);
+      else {
+        size_t have = strlen(cmd), add = strlen(t);
+        cmd = xrealloc(cmd, have + add + 2);
+        cmd[have] = '\n'; memcpy(cmd + have + 1, t, add + 1);
+      }
     } else if (line[0] == '?' && (line[1] == ' ' || line[1] == '\0')) {
       add_step(&prose, &cmd, xstrdup(line[1] ? line + 2 : "any"));
     } else if (line[0] == ';' && line[1] == ';') {
@@ -148,6 +156,21 @@ static void rule(const char *title, int ch) {
   printf("  (%d/%d)\n", ch + 1, n_chapters);
 }
 
+/* The line to type, or the lines: the first after `lead`, the others under
+   it; `note`, if any, beside the last. */
+static void print_cmd(const char *lead, int indent, const char *cmd, const char *note) {
+  printf("%s", lead);
+  for (const char *p = cmd;;) {
+    const char *e = strchr(p, '\n');
+    int len = e ? (int)(e - p) : (int)strlen(p);
+    if (!e && note && note[0]) printf("%-40.*s %s\n", len, p, note);
+    else printf("%.*s\n", len, p);
+    if (!e) break;
+    p = e + 1;
+    printf("%*s", indent, "");
+  }
+}
+
 static void show_step(void) {
   const Chapter *c = &chapters[cur_ch];
   if (cur_st >= c->n) {
@@ -161,7 +184,7 @@ static void show_step(void) {
   const Step *s = &steps[c->first + cur_st];
   if (cur_st == 0) rule(c->title, cur_ch);
   if (s->prose[0]) printf("\n%s", s->prose);
-  if (s->cmd) printf("\n  " BOLD "type:" RESET "  %s\n", s->cmd);
+  if (s->cmd) print_cmd("\n  " BOLD "type:" RESET "  ", 9, s->cmd, NULL);
   else if (strcmp(s->want, "any") == 0) printf("\n  (Enter continues)\n");
   fails = 0;
 }
@@ -283,7 +306,7 @@ void tutor_after(Stack *stack) {
     printf("  " FG_YELLOW "not yet:" RESET " %s.", why);
     if (fails == 1) printf(" Type the line as shown, or try your own way; skip moves on, q leaves the tutor.\n");
     else printf(" retry puts the stack back as this step found it; skip moves on.\n");
-    if (fails >= 2 && s->cmd) printf("  type:  %s\n", s->cmd);
+    if (fails >= 2 && s->cmd) print_cmd("  type:  ", 9, s->cmd, NULL);
   }
 }
 
@@ -324,7 +347,7 @@ bool tutor_command(const char *line, Stack *stack) {
     if (cur_st == 0) rule(chapters[cur_ch].title, cur_ch);
     const Step *s = &steps[chapters[cur_ch].first + cur_st];
     if (s->prose[0]) printf("\n%s", s->prose);
-    if (s->cmd) printf("\n  " BOLD "type:" RESET "  %s\n", s->cmd);
+    if (s->cmd) print_cmd("\n  " BOLD "type:" RESET "  ", 9, s->cmd, NULL);
     take_snapshot(stack);
     skip_stack_printing = true;
     return true;
@@ -454,8 +477,7 @@ static void print_chapter(int ch) {
       }
       else if (!strncmp(w, "near ", 5)) { double t = 0, d = 0; sscanf(w + 5, "%lf %lf", &t, &d); snprintf(note, sizeof note, "-> about %g", t); }
       else snprintf(note, sizeof note, "-> %s", w);
-      if (note[0]) printf("\n    %-40s %s\n", s->cmd, note);
-      else printf("\n    %s\n", s->cmd);
+      print_cmd("\n    ", 4, s->cmd, note);
     }
   }
   printf("\n");
@@ -492,9 +514,14 @@ int tutor_self_check(bool (*run)(Stack *stack, char *line)) {
     for (int i = 0; i < c->n; i++) {
       const Step *st = &steps[c->first + i];
       if (st->cmd) {
-        char line[1024]; snprintf(line, sizeof line, "%s", st->cmd);
         long errs = error_count;
-        run(&s, line);
+        for (const char *p = st->cmd;;) {            /* its lines, one after the other */
+          const char *e = strchr(p, '\n');
+          char line[1024]; snprintf(line, sizeof line, "%.*s", e ? (int)(e - p) : (int)strlen(p), p);
+          run(&s, line);
+          if (!e) break;
+          p = e + 1;
+        }
         if (error_count != errs) { printf("chapter %d step %d: '%s' reported an error\n", ch + 1, i + 1, st->cmd); bad++; }
       }
       char why[256];

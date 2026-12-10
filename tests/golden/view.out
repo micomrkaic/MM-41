@@ -31,8 +31,8 @@
 3.250000
 a string
 Error: view: the stack is empty (view regs shows the registers)
-no register is in use (x n sto stores one)
-6 of 64 registers in use; n rcl view shows a matrix in full
+no register is in use (x n sto stores one, x "name" sto a named one)
+6 numbered and 0 named registers in use; reg rcl view shows a matrix in full
 reg  type     value
   0  real     2.500000
   1  string   "MM-41"

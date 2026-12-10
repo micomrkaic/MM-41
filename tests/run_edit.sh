@@ -71,7 +71,31 @@ echo 'REG 7 STRING "added"' >> "$1"
 echo 'REG 8 MATRIX_REAL 2 2 1 2 3 4' >> "$1"
 S
 ed regsbad  <<'S'
-echo 'REG 99 REAL 1' >> "$1"
+echo 'REG 5000 REAL 1' >> "$1"
+S
+ed regsname <<'S'
+sed -i.bak -e 's/^REG rate REAL .*/REG rate REAL 3.25/' "$1"
+echo 'REG loan.term REAL 360' >> "$1"
+echo 'REG note STRING "by hand"' >> "$1"
+S
+ed regsbadname <<'S'
+echo 'REG 2bad REAL 1' >> "$1"
+S
+ed wordlines <<'S'
+cat >> "$1" <<'W'
+hyp  dup *      \ a squared
+     swap dup * \ b squared
+     + sqrt
+: cube   dup dup
+         * * ;
+W
+S
+ed wordopen <<'S'
+printf ': open 1 +\n' >> "$1"
+S
+ed newlines <<'S'
+sed -i.bak '/^clamp *$/d' "$1"
+printf 'clamp  dup 10 gt if drop 10 then  \\ not above ten\n       dup 0 lt if drop 0 then\n' >> "$1"
 S
 ed words    <<'S'
 sed -i.bak 's/^double .*/double 2 * 1 +/' "$1"
@@ -146,7 +170,7 @@ check "view a matrix"      ""      0 "2 x 3 real matrix, rows and columns number
 0   1.000000  2.000000  3.500000
 1   4.000000  5.000000  6.000000" '[1 2 3.5; 4 5 6] view'
 check "edit regs"          regs    0 '4 registers in use
-4 of 64 registers in use; n rcl view shows a matrix in full
+4 numbered and 0 named registers in use; reg rcl view shows a matrix in full
 reg  type     value
   0  real     99.000000
   2  complex  (1.000000,2.000000)
@@ -156,7 +180,7 @@ edit regs
 view regs'
 check "edit regs, bad line" regsbad 1 'Error: 1 line of TMP/registers.txt could not be read and was skipped
   no register was changed; your text is kept in TMP/registers.txt
-1 of 64 registers in use; n rcl view shows a matrix in full
+1 numbered and 0 named registers in use; reg rcl view shows a matrix in full
 reg  type     value
   0  real     2.500000' '2.5 0 sto
 edit regs
@@ -172,19 +196,56 @@ edit words
 5 double .
 5 triple .'
 check "edit words, bad word" wordsbad 1 "Error: broken: undefined word 'nosuchword'
-  (TMP/words.txt, line 7)
+  (TMP/words.txt, line 8)
   no word was changed; your text is kept in TMP/words.txt
 10.000000" ': double 2 * ;
 edit words
 5 double .'
 check "a new word"         newword 0 "5.000000" 'edit hyp2
 3 4 hyp2 .'
+check "edit regs, names"   regsname 0 '4 registers in use
+1 numbered and 3 named registers in use; reg rcl view shows a matrix in full
+reg        type     value
+  0        real     1.000000
+loan.term  real     360.000000
+note       string   "by hand"
+rate       real     3.250000
+360.000000' '1 0 sto 2.5 "rate" sto
+edit regs
+view regs
+"loan.term" rcl .'
+check "edit regs, bad name" regsbadname 1 'Error: 1 line of TMP/registers.txt could not be read and was skipped
+  no register was changed; your text is kept in TMP/registers.txt
+2.500000' '2.5 "rate" sto
+edit regs
+"rate" rcl .'
+check "words over lines"   wordlines 0 "3 words defined
+5.000000
+27.000000
+: hyp dup * \\ a squared
+    swap dup * \\ b squared
+    + sqrt ;" ': double 2 * ;
+edit words
+3 4 hyp .
+3 cube .
+"hyp" usage'
+check "a word left open"   wordopen 1 "Error: TMP/words.txt, line 8: definition does not end with ';'
+  no word was changed; your text is kept in TMP/words.txt
+10.000000" ': double 2 * ;
+edit words
+5 double .'
+check "a new word, two lines" newlines 0 "10.000000
+0.000000
+7.000000" 'edit clamp
+25 clamp .
+-3 clamp .
+7 clamp .'
 check "an old word"        show    0 "double 2 *
 10.000000" ': double 2 * ;
 edit double
 5 double .'
-left=$(ls -d "$TMP"/mm41-* 2>/dev/null | wc -l | tr -d ' ')   # five texts were kept on purpose; nothing else may stay
-if [ "$left" = 5 ]; then pass=$((pass+1)); echo "PASS temporary files removed"
-else fail=$((fail+1)); echo "FAIL temporary files: $left directories left in $TMP, wanted the 5 kept texts"; fi
+left=$(ls -d "$TMP"/mm41-* 2>/dev/null | wc -l | tr -d ' ')   # seven texts were kept on purpose; nothing else may stay
+if [ "$left" = 7 ]; then pass=$((pass+1)); echo "PASS temporary files removed"
+else fail=$((fail+1)); echo "FAIL temporary files: $left directories left in $TMP, wanted the 7 kept texts"; fi
 echo "edit: $pass passed, $fail failed"
 [ "$fail" = 0 ]

@@ -1,7 +1,8 @@
 ;; The MM-41 tutorial. `tutor` walks through it; `examples <n>` prints a chapter.
 ;;   = Title        starts a chapter
 ;;   prose          is shown before the step
-;;   > line         is the line to type (optional)
+;;   > line         is the line to type (optional); several > lines are typed one
+;;                  after the other (a definition written over lines)
 ;;   ? expectation  ends the step: a number, "a string", complex, matrix, matrix RxC,
 ;;                  empty, depth N, word NAME, near X D, any
 ;; `mm41 --tutor-check` runs every line and checks every expectation; it is part of
@@ -105,8 +106,8 @@ help bessel finds the Bessel functions, help percent the percent words.
 ? any
 
 = Your own words
-A word is a command you define, Forth style: a colon, the name, the body, a semicolon,
-all on one line. Once defined it is used like any built-in. Define hyp, the hypotenuse
+A word is a command you define, Forth style: a colon, the name, the body, a semicolon.
+Once defined it is used like any built-in. Define hyp, the hypotenuse
 of the two numbers on the stack: square each, add, take the root.
 > : hyp dup * swap dup * + sqrt ;
 ? word hyp
@@ -141,17 +142,37 @@ came from modules, listwords your own.
 > listwords
 ? any
 
+A definition need not fit on one line. A line with a colon and no semicolon opens it,
+the prompt turns to ...> and every line belongs to the word until the one with the ;.
+A \ starts a comment that runs to the end of its line. The lines and the comments are
+kept as you wrote them. Type the three lines: a word that keeps a number between 0
+and 100.
+> : clamp  dup 100 gt if drop 100 then    \ not above 100
+>          dup 0 lt if drop 0 then        \ not below 0
+> ;
+? word clamp
+
+"clamp" usage shows it as written. (An empty line at the ...> prompt gives a definition
+up; that is the way out when the ; was forgotten.)
+> "clamp" usage
+? any
+
+250 is too much.
+> clst 250 clamp
+? 100
+
 Your words vanish when you quit unless you save them: savewords writes them to
 user_words.txt in the config directory, which is loaded at startup. "hyp" delword
 removes one, clrwords all of them. A long definition is easier to change in an editor
-than to retype: edit hyp opens that word in yours ($EDITOR), edit words all of them. A whole family of related words belongs in a word
-module: a text file name.mm in ~/.config/mm41/modules/, one word per line, loaded with
-use name. help modules explains the format.
+than to retype: edit hyp opens that word in yours ($EDITOR), edit words all of them.
+A whole family of related words belongs in a word module: a text file name.mm in
+~/.config/mm41/modules/, loaded with use name. help modules explains the format.
 ? any
 
 = Registers and strings
-There are 64 registers, numbered 0 to 63, which hold anything a stack item can hold.
-x n sto stores x in register n; n rcl pushes a copy. Store 2.5 in register 0.
+There are 1000 numbered registers, 0 to 999, which hold anything a stack item can hold,
+and beside them as many named ones as you like. x n sto stores x in register n; n rcl
+pushes a copy. Store 2.5 in register 0.
 > clst 2.5 0 sto
 ? empty
 
@@ -173,6 +194,27 @@ The std module has sto_add, sto_sub, sto_mul, sto_div: 1 0 sto_add adds 1 to reg
 keep them across sessions.
 > 1 0 sto_add 0 rcl
 ? 3.5
+
+A register may have a name instead of a number: a string in the place of the number.
+Storing into a name makes the register. Store a yearly rate of 6.5 under "rate".
+> clst 6.5 "rate" sto
+? empty
+
+Recall it by the same name: the rate per month.
+> "rate" rcl 12 /
+? near 0.541667 0.00001
+
+A name is a letter and then letters, digits, _ and dots, and the dot is worth using:
+registers named loan.amount, loan.rate and loan.term are a group, because view regs
+loan. lists the ones that begin so. A word that reads "loan.rate" says what it reads,
+which 7 rcl does not. Tab completes a name after the opening quote; "rate" clreg empties
+one register.
+> 250000 "loan.amount" sto 360 "loan.term" sto
+? any
+
+Just the loan.
+> view regs loan.
+? any
 
 view regs lists the registers in use with what they hold; edit regs opens them in your
 editor, one per line, to change, add or clear several at once.

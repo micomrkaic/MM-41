@@ -77,7 +77,7 @@ void help_menu(void) {
   printf("    dim reshape get_aij set_aij split_mat diag to_diag join_v join_h\n");
   printf("    csum rsum cmean rmean cvar rvar cmin rmin cmax rmax cumsum_r cumsum_c  roots pval\n");
   subtitle("Words (user-defined commands)");
-  printf("    : name body ;     e.g.  : sq dup * ;     then  5 sq\n");
+  printf("    : name body ;     e.g.  : sq dup * ;     then  5 sq     (a longer one goes over lines, to its ;)\n");
   printf("    inside a word: if else then   begin until   begin while repeat   do loop +loop  i j\n");
   printf("    listwords  \"name\" usage  \"name\" delword  savewords  listmacros\n");
   subtitle("Modules");
@@ -88,7 +88,8 @@ void help_menu(void) {
   printf("    a b @f integrate   a b @f romberg   a b @f fzero   x @f solve   a b @f minimize\n");
   printf("    x @f deriv   lo hi @f fsum   lo hi @f fprod   @f exec   x tol   nevals  interr\n");
   subtitle("Registers, dates, strings, programs");
-  printf("    x n sto  n rcl  pr  ffr  saveregs loadregs      today now dow dateplus ddays sunrise ...\n");
+  printf("    x n sto  n rcl  (n 0-999)   x \"rate\" sto  \"rate\" rcl  (a named one)   clreg  pr  view regs  saveregs loadregs\n");
+  printf("    today now dow dateplus ddays sunrise sunset ...\n");
   printf("    d1 d2 workdays   date n workdayplus   \"us\" usehol  (holiday calendars: us, si, or holidays/*.txt)\n");
   printf("    x hms  h.mmss hr  hms+ hms-  hms>str str>hms  time  (H.MMSS, as the HP-41)   runsw stopsw rclsw\n");
   printf("    scon substr s2u s2l slen srev int2str eval      \"file\" run   \"file\" batch   !shell command\n");
@@ -119,7 +120,7 @@ void usage(const char *name) {
     int idx = find_op(name);
     if (idx < 0) {
         user_word *w = find_word(name);
-        if (w) { printf(": %s %s ;\n", w->name, w->body); skip_stack_printing = true; return; }
+        if (w) { word_print(stdout, w, "", NULL); skip_stack_printing = true; return; }
         mm_error("No usage information available for \"%s\".\n", name);
         skip_stack_printing = true;
         return;
@@ -221,6 +222,7 @@ static const Legend legend[] = {
   { "a",        "a real number" },
   { "b",        "a real number" },
   { "n",        "a whole number (real or decimal)" },
+  { "reg",      "a register: a whole number from 0 to 999, or a name in quotes" },
   { "k",        "a whole number" },
   { "m",        "a whole number" },
   { "i",        "a whole number" },
@@ -260,6 +262,7 @@ static const Legend legend[] = {
   { "s2",       "a string" },
   { "sub",      "a string" },
   { "name",     "a string with the name" },
+  { "prefix",   "a string: the first characters of the names wanted" },
   { "file.so",  "a string with the path of a shared object" },
   { "xt",       "an execution token: @word or @command, for a word of your own as much as a built-in (help numerics)" },
   { "S",        "a real number, the sum" },
@@ -380,7 +383,7 @@ static bool example_is_safe(const Op *op, const Module *m) {
                                  "clrtvm", "tvm", "amort", "amortm", "decimal", "binary", "setprec", "seed",
                                  "savestack", "loadstack", "eval", "exec", "run", "batch", "today", "now",
                                  "time", "runsw", "stopsw", "rclsw", "clrsw",
-                                 "view", "viewregs", "edit", "editnew", "editwords", "editword", "editregs",
+                                 "view", "viewregs", "viewgroup", "clreg", "edit", "editnew", "editwords", "editword", "editregs",
                                  "usehol", "sethol", "clrhol", "load", "use", "unuse" };
   for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
   for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;
@@ -471,7 +474,7 @@ static void describe_word(const user_word *w) {
   printf("\n" BOLD "%s" RESET "   a %s%s%s\n", w->name,
          w->is_macro ? "word from the module " : "user word",
          w->is_macro ? w->module : "", w->is_macro ? "" : " (user_words.txt)");
-  printf("    : %s %s ;\n", w->name, w->body);
+  word_print(stdout, w, "    ", NULL);
   printf("    (words have no declared stack picture; read the body right to left for what it consumes)\n\n");
 }
 
@@ -491,7 +494,7 @@ static int describe_module(const char *name) {
     printf("\n" BOLD "word module %s %s" RESET "   %s\n", word_modules[i].name, word_modules[i].version,
            word_modules[i].summary ? word_modules[i].summary : "");
     for (int k = 0; k < macro_count; k++)
-      if (strcmp(macros[k].module, name) == 0) printf("    : %s %s ;\n", macros[k].name, macros[k].body);
+      if (strcmp(macros[k].module, name) == 0) word_print(stdout, &macros[k], "    ", NULL);
     printf("\n");
     return 1;
   }
@@ -528,9 +531,14 @@ static int apropos(const char *text) {
     shown++;
   }
   for (int k = 0; k < word_count; k++)
-    if (ci_strstr(words[k].name, text)) { printf("    : %s %s ;\n", words[k].name, words[k].body); shown++; }
+    if (ci_strstr(words[k].name, text)) { word_print(stdout, &words[k], "    ", NULL); shown++; }
   for (int k = 0; k < macro_count; k++)
-    if (ci_strstr(macros[k].name, text)) { printf("    : %s %s ;   (%s)\n", macros[k].name, macros[k].body, macros[k].module); shown++; }
+    if (ci_strstr(macros[k].name, text)) {
+      char from[MAX_WORD_NAME + 8];
+      snprintf(from, sizeof from, "   (%s)", macros[k].module);
+      word_print(stdout, &macros[k], "    ", from);
+      shown++;
+    }
   if (shown) printf("\n");
   return shown;
 }
@@ -570,8 +578,15 @@ static const Topic topics[] = {
     "  flag if ... else ... then      begin ... flag until      begin ... flag while ... repeat\n"
     "  limit start do ... loop        i (loop index)  j        n +loop\n"
     "listwords shows yours, \"name\" delword deletes one, clrwords all; savewords writes them\n"
-    "to ~/.config/mm41/user_words.txt, which loads at startup. A word is one line; put a\n"
-    "family of them in a word module instead (help modules). Manual: chapter Words.\n" },
+    "to ~/.config/mm41/user_words.txt, which loads at startup.\n"
+    "A longer word goes over several lines: a line with : and no ; opens the definition, the\n"
+    "prompt turns to ...> and the lines belong to it up to the one with the ; -- an empty line\n"
+    "gives it up. The lines and their \\ comments are kept: \"name\" usage and edit <name> show\n"
+    "them as written.\n"
+    "  : hyp  dup *        \\ a squared\n"
+    "         swap dup *   \\ b squared\n"
+    "         + sqrt ;\n"
+    "A family of words belongs in a word module (help modules). Manual: chapter Words.\n" },
   { "decimal",
     "A decimal is an exact 34-digit number for money (IBM decNumber, round half-even), the\n"
     "fifth stack type, shown with the glyph 𝔻. 0.1d 0.2d + is exactly 0.3; 0.1 0.2 + is not.\n"

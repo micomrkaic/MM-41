@@ -523,8 +523,9 @@ int op_editnew(Stack *stack) { return edit_matrix(stack, "edit new", false); }
 /* ---- the words ------------------------------------------------------------------------------- */
 
 static const char words_help[] =
-  "# One word per line: its name, then its body (no colon and no semicolon).\n"
-  "# Change, add or delete lines. Lines starting with # are ignored. Save and quit to\n"
+  "# A word is its name, then its body; a longer body goes on over the next lines,\n"
+  "# indented. (The form typed at the prompt, : name body ;, is read as well.)\n"
+  "# Change, add or delete words. Lines starting with # are ignored. Save and quit to\n"
   "# define them; quit your editor with an error (vim :cq) to leave things as they were.\n"
   "# The words are kept for this session; savewords writes them to user_words.txt.\n";
 
@@ -585,34 +586,23 @@ int op_editword(Stack *stack) {
     else if (w->is_macro) fprintf(f, "# MM-41: the word %s of the module %s. Saving defines a word of your own\n# with this name, which is used in place of the module's.\n", name, w->module);
     else fprintf(f, "# MM-41: the word %s.\n", name);
     fputs(words_help, f);
-    fprintf(f, "%s %s\n", name, w ? w->body : "");
+    if (w) {
+      fprintf(f, "%s ", name);
+      for (const char *q = w->body; ; ) {       /* further lines indented, as a words file has them */
+        const char *e = strchr(q, '\n');
+        if (!e) { fprintf(f, "%s\n", q); break; }
+        fprintf(f, "%.*s\n    ", (int)(e - q), q);
+        q = e + 1;
+      }
+    } else fprintf(f, "%s \n", name);
     if (fclose(f) != 0) { mm_perror(path); goto done; }
   }
   int ran = edit_run("edit", path);
   if (ran > 0) { printf("edit: the editor reported a failure; nothing was changed\n"); rc = 0; goto done; }
   if (ran < 0) goto done;
   {
-    FILE *f = fopen(path, "r");
-    if (!f) { mm_error("edit: cannot read %s back (%s)", path, strerror(errno)); goto done; }
-    char *line = NULL; size_t cap = 0;
     int defined = 0;
-    rc = 0;
-    while (getline(&line, &cap, f) != -1) {
-      char *p = line;
-      while (isspace((unsigned char)*p)) p++;
-      if (!*p || *p == '#') continue;
-      char *n0 = p;
-      while (*p && !isspace((unsigned char)*p)) p++;
-      if (*p) *p++ = '\0';
-      while (isspace((unsigned char)*p)) p++;
-      char *e = p + strlen(p);
-      while (e > p && isspace((unsigned char)e[-1])) *--e = '\0';
-      if (!*p) continue;                          /* a name with no body: nothing to define */
-      if (define_word(n0, p, false) != 0) { rc = -1; break; }
-      defined++;
-    }
-    free(line);
-    fclose(f);
+    rc = words_define_file(path, &defined);
     if (rc != 0) { fprintf(stderr, "  your text is kept in %s\n", path); keep = true; }
     else if (!defined) printf("edit: no body in the file; nothing was defined\n");
   }

@@ -1,0 +1,60 @@
+2.500000
+-2.000000
+Registers in use: 3 of 1000 numbered, 7 named
+  numbered: 0 500 999
+  named:    loan.amount loan.term m note price rate z
+3 numbered and 7 named registers in use; reg rcl view shows a matrix in full
+reg          type     value
+  0          real     7.000000
+500          real     9.000000
+999          real     8.000000
+loan.amount  real     250000.000000
+loan.term    real     360.000000
+m            matrix   2 x 2  [1.000000 2.000000; 3.000000 4.000000]
+note         string   "a note"
+price        decimal  1.5
+rate         real     2.500000
+z            complex  (1.000000,2.000000)
+2 registers with a name beginning loan.
+reg          type     value
+loan.amount  real     250000.000000
+loan.term    real     360.000000
+no register has a name that begins with nothing.
+2 registers with a name beginning loan.
+reg          type     value
+loan.amount  real     250000.000000
+loan.term    real     360.000000
+0.002083
+0.002500
+Error: rcl: there is no register named "ratee" (view regs lists them)
+Error: sto: "2bad" cannot name a register (a letter, then letters, digits, _ and ., at most 31)
+Error: sto: "has space" cannot name a register (a letter, then letters, digits, _ and ., at most 31)
+Error: sto: "" cannot name a register (a letter, then letters, digits, _ and ., at most 31)
+Error: sto: "a_very_long_register_name_that_runs_past_the_limit" cannot name a register (a letter, then letters, digits, _ and ., at most 31)
+Error: sto: there is no register 1000 (they run from 0 to 999; a name in quotes makes one)
+Error: sto: there is no register -1 (they run from 0 to 999; a name in quotes makes one)
+Error: sto: a register is a whole number, 0 to 999, or a name in quotes
+Error: rcl: there is no register 1000 (they run from 0 to 999; a name in quotes makes one)
+Error: rcl: a register is a whole number, 0 to 999, or a name in quotes
+Error: sto: a register is a whole number, 0 to 999, or a name in quotes
+19.000000
+Error: rcl: there is no register named "note" (view regs lists them)
+Error: rcl: register 0 is empty
+Registers in use: 2 of 1000 numbered, 6 named
+  numbered: 500 999
+  named:    loan.amount loan.term m price rate z
+Error: clreg: there is no register 1000 (they run from 0 to 999; a name in quotes makes one)
+Error: clreg: "2bad" cannot name a register (a letter, then letters, digits, _ and ., at most 31)
+Error: clreg: a register is a whole number, 0 to 999, or a name in quotes
+360.000000
+| 1 2 |
+| 3 4 |
+8.000000
+1.500000
+(1.000000,2.000000)
+0.000000
+15.000000
+no register is in use (x n sto stores one, x "name" sto a named one)
+
+[0] Mℝ: 2 x 2 matrix
+[exit 1]

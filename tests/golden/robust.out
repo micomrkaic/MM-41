@@ -3,9 +3,9 @@ Error: pick: depth must be a non-negative integer
 Error: pick: depth must be a non-negative integer
 Error: Precision value 1e+300 is out of valid range (0–20)
 Error: Precision value nan is out of valid range (0–20)
-Error: sto: invalid register index 1e+30 (0..63)
-Error: sto: invalid register index -3 (0..63)
-Error: Invalid register index: nan
+Error: sto: there is no register 1e+30 (they run from 0 to 999; a name in quotes makes one)
+Error: sto: there is no register -3 (they run from 0 to 999; a name in quotes makes one)
+Error: rcl: there is no register nan (they run from 0 to 999; a name in quotes makes one)
 1000000000000000019884624838656
 Error: int2str: needs a finite number
 Error: int2str: needs a finite number

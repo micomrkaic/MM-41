@@ -1,13 +1,6 @@
-Register status (64 total):
-[ ][ ][x][ ][ ][x][ ][ ] -> R[ 0– 7]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[ 8–15]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[16–23]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[24–31]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[32–39]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[40–47]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[48–55]
-[ ][ ][ ][ ][ ][ ][ ][ ] -> R[56–63]
-Error: Register 3 is empty.
+Registers in use: 2 of 1000 numbered, 0 named
+  numbered: 2 5
+Error: rcl: register 3 is empty
 | 1 2 |
 | 3 4 |
 
