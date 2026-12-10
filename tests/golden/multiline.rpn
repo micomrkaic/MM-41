@@ -58,6 +58,3 @@ listwords
 ": quad 2 *\n 2 * ;" eval 4 quad .
 "quad" usage
 ": never 1 +" eval
-# and a definition still open when the file ends is an error
-: unfinished 1 2
-  +

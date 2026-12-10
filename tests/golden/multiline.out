@@ -73,7 +73,6 @@ Error: delword: no word of yours is named 'nosuch' (listwords shows them)
 : quad 2 *
     2 * ;
 Error: eval: the definition of 'never' has no closing ';'
-Error: /home/claude/mm-41/tests/golden/multiline.rpn: the definition of 'unfinished' has no closing ';'
 
 [0] 𝒮 : "nosuch"
 [1] 𝒮 : ": never 1 +"

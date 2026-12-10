@@ -51,6 +51,7 @@ check "comment lines"      0 "4.000000"    sh -c "printf '# c\n  # c\n2 2 + .\n'
 check "double dash"        0 "0.028643"    "$BIN" -n -p -- "$TMP/loan.mm41" 1 2 3
 check "definition over lines" 0 "5.000000" "$BIN" -n "$TMP/lines.mm41" 3 4
 check "definition left open" 1 ""        "$BIN" -n -q "$TMP/open.mm41"
+check "and the message names the file" 0 "Error: $TMP/open.mm41: the definition of 'hyp' has no closing ';'" sh -c "'$BIN' -n -q '$TMP/open.mm41' 2>&1 >/dev/null | head -1"
 check "-e lines of one word" 0 "9.000000" "$BIN" -n -q -e ": sq dup" -e "* ;" -e "3 sq ."
 check "-e left open"       1 ""          "$BIN" -n -q -e ": sq dup"
 check "named register"     0 "0.500000"  "$BIN" -n -q -e '6 "rate" sto' -e '"rate" rcl 12 / .'
