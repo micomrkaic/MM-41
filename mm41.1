@@ -1,4 +1,4 @@
-.TH MM41 1 "December 2026" "MM-41 2.8" "User Commands"
+.TH MM41 1 "December 2026" "MM-41 2.9" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -492,7 +492,25 @@ leave [a b r2];
 .B X y ols
 (intercept added) and
 .B X y olstab
-(coefficient, standard error, t, p; R^2). Distributions
+(coefficient, standard error, t, p; R^2);
+.B x y n polyfit
+(a polynomial of degree n). Tests leave the statistic, its degrees of
+freedom and the two-sided p, the p on top:
+.B v mu ttest ,
+.B x y ttest2
+(Welch),
+.B ttest2eq
+(pooled variance),
+.B ttestpair ,
+.B M chi2test
+(a table of counts),
+.B obs exp chi2gof ,
+.B y g anova
+(g says which group each value is in;
+.B anovatab
+prints the table),
+.B x y spearman .
+Distributions
 .B tcdf tinv chi2cdf chi2inv fcdf finv binompdf binomcdf poispdf poiscdf .
 Random:
 .B n seed ,
@@ -511,6 +529,52 @@ and
 with the word
 .BR "t y -- y'" ,
 scalar or system (y a row vector).
+.SS Great circles
+A place is its latitude and longitude in decimal degrees; the zone name
+that the location words of the std module leave after them is skipped.
+.B "alexandria kranj gcdist"
+is the great-circle distance in kilometres,
+.B gcbearing
+the direction of setting out in degrees from north,
+.B "p1 p2 f gcpoint"
+the point a fraction f of the way, and
+.B "p1 bearing km gcdest"
+the place a bearing and a distance lead to. The Earth is a sphere of
+radius 6371.0088 km.
+.SS Whole numbers as bits
+.B band bor bxor bnot ,
+the shifts
+.B shl shr ,
+the rotations
+.B rol ror ,
+.B "i k bit" ,
+.B bitcount
+and
+.B signed
+work on whole numbers as words of 32 bits, or of what
+.B "n setwsize"
+says, from 1 to 53. A negative number stands for its two's complement.
+.SS Strings
+.B scon substr slen s2u s2l srev
+join, cut, measure and change strings;
+.B "s sub spos"
+finds one in another (from 0, \-1 if absent),
+.B "s old new srep"
+replaces,
+.B strim
+trims.
+.B chr
+and
+.B asc
+go between a character and its code;
+.B num2str
+and
+.B "x n fix2str"
+write a number as text,
+.B str2num
+reads one, and
+.B eval
+runs a string as a line of input.
 .SS The rest of the HP-41 Math Pac
 The
 .B mathpac

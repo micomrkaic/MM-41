@@ -1,0 +1,60 @@
+# the nav module: great-circle distance, bearing, destination, waypoints.
+# The numbers in the comments are geographiclib's on a sphere of the same
+# radius (6371.0088 km), an independent implementation.
+# New York (JFK) to London (LHR): 5540.018970 km, setting out on 51.352521 degrees
+40.6413 -73.7781 51.47 -0.4543 gcdist .
+40.6413 -73.7781 51.47 -0.4543 gcbearing .
+# half way: 52.216674 N, 41.302671 W
+40.6413 -73.7781 51.47 -0.4543 0.5 gcpoint . .
+# from JFK on 51.31 degrees for 5540 km: 51.500962 N, 0.438494 W
+40.6413 -73.7781 51.31 5540 gcdest . .
+# the location words of std leave a zone name after the place; it is skipped
+"data/modules/std.mm" use
+# Alexandria to Kranj: 7109.410658 km on 50.325900; back on 299.860573
+alexandria kranj gcdist .
+alexandria kranj gcbearing .
+kranj alexandria gcbearing .
+alexandria kranj 0.5 gcpoint . .
+# 1000 km due east of Alexandria: 38.240875 N, 65.567033 W
+alexandria 90 1000 gcdest . .
+# one place with its zone, the other without
+alexandria 46.2411111 14.3616667 gcdist .
+38.805059 -77.046981 kranj gcdist .
+# the ends of the way are the places themselves
+alexandria kranj 0 gcpoint . .
+alexandria kranj 1 gcpoint . .
+# pole to pole is half the circumference; a quarter of it from the equator to a pole
+90 0 -90 0 gcdist . 0 0 90 0 gcdist .
+# due north, due east along the equator, due south
+0 10 20 10 gcbearing . 0 10 0 20 gcbearing . 20 10 0 10 gcbearing .
+# across the date line: the short way, and the longitude comes back between -180 and 180
+35 170 35 -170 gcdist . 35 170 90 2000 gcdest . .
+# the same place: no distance, and the bearing is called 0
+10 20 10 20 gcdist . 10 20 10 20 gcbearing .
+# a few metres: the haversine formula keeps them
+46 14 46.00001 14 gcdist .
+# distances add up along the circle
+alexandria kranj 0.25 gcpoint kranj gcdist . alexandria kranj gcdist 0.75 * .
+# --- what is no place
+91 0 0 0 gcdist
+clst
+0 0 0 400 gcdist
+clst
+0 0 nan 0 gcdist
+clst
+"a" "b" 1 2 gcdist
+clst
+1 2 3 gcbearing
+clst
+1 2 "zone" gcbearing
+clst
+0 0 0 180 0.5 gcpoint
+clst
+0 0 nan 100 gcdest
+clst
+0 0 10 20 nan gcpoint
+clst
+1 "x" 3 4 gcdist
+clst
+1 2 "z" "z" 3 4 gcdist
+clst

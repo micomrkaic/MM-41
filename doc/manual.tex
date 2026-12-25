@@ -57,7 +57,7 @@
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
-\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.8}
+\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.9}
 \author{Mico Mrkaic}
 \date{November 2026}
 
@@ -450,6 +450,7 @@ The rest of the Math Pac is here too, each through GSL's error-checked entry poi
 \end{rpn}
 
 \subsection{Comparisons and logic}
+\label{sec:logic}
 
 \cmd{eq}, \cmd{neq}, \cmd{lt}, \cmd{leq}, \cmd{gt}, \cmd{geq} leave a flag: 1 for true, 0 for false. \cmd{and}, \cmd{or} and \cmd{not} treat 0 as false and anything else as true. Complex numbers compare by magnitude; strings support \cmd{eq} and \cmd{neq}; matrices compare elementwise and produce a matrix of flags, and a scalar compared with a matrix is compared with every element.
 \begin{rpn}
@@ -695,6 +696,7 @@ The four fits of the Advantage Pac take $x$ and $y$ vectors and leave a row vect
 \cmd{powfit} & \stk{x y -- [a,b,r2]} & $y = a\,x^b$, $x, y > 0$ \\
 \cmd{ols}    & \stk{X y -- beta} & multiple regression of $y$ on the columns of $X$, intercept added; coefficients as a column, intercept first \\
 \cmd{olstab} & \stk{X y -- M r2} & the regression table: coefficient, standard error, $t$, two-sided $p$ per row, and $R^2$ \\
+\cmd{polyfit} & \stk{x y n -- coeffs} & the least-squares polynomial of degree $n$, highest power first \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -705,7 +707,58 @@ The four fits of the Advantage Pac take $x$ and $y$ vectors and leave a row vect
 |  2.2000 0.4025  5.4659 0.0319 |
 [0] ℝ : 0.930769
 \end{rpn}
-\cmd{ols} with a $4\times 2$ matrix of $x$ and $x^2$ fits a quadratic; any transformation of the regressors is a matrix you build first.
+\cmd{ols} with a $4\times 2$ matrix of $x$ and $x^2$ fits a quadratic; any transformation of the regressors is a matrix you build first. For a polynomial in one variable \cmd{polyfit} does the building, and leaves the coefficients in the order \cmd{pval} and \cmd{roots} take them (Section~\ref{sec:matrices}):
+\begin{rpn}
+[1 2 3 4 5 6 7] [2.1 3.9 9.2 15.8 25.1 36.3 48.8] 2 polyfit pm
+| 1.0524 -0.5333 1.2571 |                  \ 1.0524 x^2 - 0.5333 x + 1.2571
+8 pval                                     \ 64.342857, the fit continued to x = 8
+\end{rpn}
+The fit is made about the middle of the data, so $x$ far from zero (years, say) does it no harm. A degree as high as the points allow passes through them.
+
+\subsection{Tests}
+\label{sec:tests}
+
+The tests of the HP-41 Stat Pac. Each leaves its statistic, the degrees of freedom and the two-sided $p$-value, the $p$ on top, so that \code{0.05 lt} after any of them is the verdict at five percent:
+\begin{center}
+\begin{tabular}{@{}llp{0.5\textwidth}@{}}
+\toprule
+\cmd{ttest}     & \stk{v mu -- t df p}   & is the mean of $v$ different from $\mu$? \\
+\cmd{ttest2}    & \stk{x y -- t df p}    & do two samples share a mean? Welch's test: the variances are free to differ, and the degrees of freedom are not a whole number \\
+\cmd{ttest2eq}  & \stk{x y -- t df p}    & the same with one pooled variance, the classical test \\
+\cmd{ttestpair} & \stk{x y -- t df p}    & is the mean difference of the pairs zero? \\
+\cmd{chi2test}  & \stk{M -- chi2 df p}   & are the rows and columns of a table of counts independent? \\
+\cmd{chi2gof}   & \stk{obs exp -- chi2 df p} & do observed counts fit expected ones? \\
+\cmd{anova}     & \stk{y g -- F df1 df2 p} & one-way analysis of variance: do the groups share a mean? \\
+\cmd{anovatab}  & \stk{y g --}           & print the table of that analysis \\
+\cmd{spearman}  & \stk{x y -- rho}       & rank correlation \\
+\cmd{rank}      & \stk{v -- v}           & the ranks themselves, from 1, ties sharing their mean rank \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{rpn}
+[5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+[0] ℝ : -3.425572                          \ t
+[1] ℝ : 6.983423                           \ degrees of freedom
+[2] ℝ : 0.011092                           \ p
+[12 8; 5 15] chi2test                      \ 5.012788   1   0.025161
+[18 22 20 25 15] [1 1 1 1 1] chi2gof       \ 2.9   4   0.574697: five equal classes fit
+\end{rpn}
+The expected values of \cmd{chi2gof} may be counts, proportions or any weights; they are scaled to the observed total. No continuity correction is made in \cmd{chi2test}, and both chi-square tests warn when an expected count falls below 5, where the approximation is poor. One-sided $p$-values come from the statistic and \cmd{tcdf}.
+
+The analysis of variance takes the observations in one vector and, in a second, the group each belongs to---any numbers, equal numbers meaning one group---so the groups need not be of a size:
+\begin{rpn}
+[5 6 7 8 9 10 14 15 16 4] [1 1 1 2 2 2 3 3 3 1] anovatab
+  group           n           mean             sd
+  1               4       5.500000       1.290994
+  2               3       9.000000       1.000000
+  3               3      15.000000       1.000000
+
+  source     sum of squares     df    mean square            F          p
+  between        155.400000      2      77.700000    60.433333   0.000038
+  within           9.000000      7       1.285714
+  total          164.400000      9
+\end{rpn}
+\cmd{anova} leaves the same $F$, its two degrees of freedom and $p$ on the stack. With two groups it is the pooled $t$ test, $F = t^2$.
 
 \subsection{Distributions}
 
@@ -1086,7 +1139,14 @@ Some figures that come for free from the other modules:
 \cmd{slen}    & \stk{s -- n}  & length in bytes \\
 \cmd{s2u}, \cmd{s2l} & \stk{s -- s} & upper and lower case \\
 \cmd{srev}    & \stk{s -- s}  & reverse \\
+\cmd{spos}    & \stk{s sub -- n} & where \code{sub} first occurs in \code{s}, from 0; $-1$ if nowhere \\
+\cmd{srep}    & \stk{s s1 s2 -- s} & every \code{s1} in \code{s} replaced by \code{s2} \\
+\cmd{strim}   & \stk{s -- s}  & without the blanks at either end \\
+\cmd{chr}, \cmd{asc} & \stk{n -- s}, \stk{s -- n} & the character with a code, and the code of the first character \\
 \cmd{int2str} & \stk{x -- s}  & integer part of $x$ as a string \\
+\cmd{num2str} & \stk{x -- s}  & $x$ as the stack shows it (\cmd{setprec}, \cmd{sfs}); a decimal as it is stored \\
+\cmd{fix2str} & \stk{x n -- s} & $x$ with $n$ digits after the point \\
+\cmd{str2num} & \stk{s -- x}  & the number a string spells \\
 \cmd{eval}    & \stk{s --}    & evaluate the string as a line of input \\
 \bottomrule
 \end{tabular}
@@ -1096,8 +1156,15 @@ Some figures that come for free from the other modules:
 "foo" "bar" scon s2u       \ "FOOBAR"
 "2 3 +" eval               \ 5
 "12:45" dec_hr             \ 12.75   (from the std module: substr + eval)
+"abcdef" "cd" spos         \ 2
+"a-b-c" "-" "+" srep       \ "a+b+c"
+"Total: " 1234.5 2 fix2str scon " EUR" scon     \ "Total: 1234.50 EUR"
+" 12.5 " str2num           \ 12.5
+8364 chr                   \ "€"      "A" asc is 65
 \end{rpn}
 \cmd{eval} is the bridge from text to computation: the \code{std} word \code{dec\_hr} converts a time string such as the one \cmd{sunrise} returns into decimal hours by cutting out the hour and minute fields with \cmd{substr} and evaluating them.
+
+\cmd{str2num} is the narrow door beside it: the whole string must be one number, blanks around it allowed, and anything else is an error rather than a command run. Positions and lengths count bytes, which for plain text are characters; \cmd{chr} and \cmd{asc} speak in Unicode code points, written as UTF-8, so a character beyond ASCII is two to four bytes long to \cmd{slen} and \cmd{substr}. These eight are the string functions of the HP-41's Extended Functions module (POSA, XTOA, ATOX, ANUM and the number put into the alpha register), with the two it lacked.
 
 %======================================================================
 \section{Registers}
@@ -1474,7 +1541,42 @@ For a function rather than a table, \cmd{fsample} makes the samples from a word 
 A fraction is carried as far as a real holds it, which in bases 2, 4, 8, 16 and 32 is to the end. Whole numbers are exact up to $2^{53}$; beyond that a real no longer holds every one of them, and both commands say so instead of printing digits that are not there. A character that is no digit of the base is an error naming it.
 
 %======================================================================
+\section{Whole numbers as bits}
+\label{sec:bits}
+
+The \code{bits} module treats a whole number as a word of bits, after the Boolean logic of the HP-41 Advantage Pac and, behind it, the HP-16C. The word is 32 bits wide at the start; \code{n setwsize} makes it anything from 1 to 53, and \cmd{wsize} tells its width. Fifty-three is the limit because MM-41's numbers are reals, which hold every whole number up to $2^{53}$ and none reliably beyond.
+
+A command takes a whole number from 0 to $2^w - 1$, or a negative one down to $-2^{w-1}$, which stands for its two's complement; it leaves a number from 0 to $2^w - 1$. Anything else---a fraction, a number too wide for the word---is an error that names the range.
+\begin{center}
+\begin{tabular}{@{}llp{0.55\textwidth}@{}}
+\toprule
+\cmd{band}, \cmd{bor}, \cmd{bxor} & \stk{i j -- k} & and, or, exclusive or, bit by bit \\
+\cmd{bnot}     & \stk{i -- k}       & every bit inverted \\
+\cmd{shl}, \cmd{shr} & \stk{i n -- k} & shift left or right by $n$ places; what leaves the word is lost \\
+\cmd{rol}, \cmd{ror} & \stk{i n -- k} & rotate: what leaves at one end comes back at the other \\
+\cmd{bit}      & \stk{i k -- flag}  & bit $k$ of the word, bit 0 the lowest \\
+\cmd{bitcount} & \stk{i -- n}       & how many bits are set \\
+\cmd{signed}   & \stk{i -- x}       & the word read as a signed number, the top bit negative \\
+\cmd{setwsize}, \cmd{wsize} & \stk{n --}, \stk{-- n} & set and tell the word size \\
+\bottomrule
+\end{tabular}
+\end{center}
+The number bases of the \code{mathpac} module (Section~\ref{sec:mathpac}) show the patterns and read them:
+\begin{rpn}
+12 10 band                   \ 8
+0 bnot >hex                  \ "FFFFFFFF"
+"ff00" hex> "0ff0" hex> band >hex      \ "F00"
+1 5 shl 2 >base              \ "100000"
+305419896 8 rol >hex         \ "34567812"   (305419896 is 12345678 in hex)
+-1 255 band                  \ 255: -1 is all ones
+4294967295 signed            \ -1
+16 setwsize 40000 signed     \ -25536, the same bits in a word of 16
+\end{rpn}
+The logical \cmd{and}, \cmd{or} and \cmd{not} of Section~\ref{sec:logic} are a different thing: they treat a whole number as true or false and leave 0 or 1.
+
+%======================================================================
 \section{Dates, time and the sun}
+\label{sec:dates}
 
 Dates are strings in the form \code{d.m.yyyy}; leading zeros are optional on input and present on output (\code{"1.2.2025"} and \code{"01.02.2025"} are the same date). Times are strings \code{HH:MM} where they are read off a clock (\cmd{now}, \cmd{sunrise}) and numbers \emph{H.MMSS} where they are calculated with (Section~\ref{sec:hms}).
 
@@ -1586,6 +1688,33 @@ Two calendars are built in. \code{"us"} is the eleven federal holidays with the 
 Any other calendar is a file, \code{\textasciitilde/.config/mm41/holidays/\emph{name}.txt}, with one date per line, \code{d.m.yyyy} or \code{YYYYMMDD}, anything after the date a comment, and \code{\#} lines and blank lines ignored. \code{make install} puts an annotated example there, \code{holidays/example.txt}, which is an office calendar for one year (the federal holidays plus the day after Thanksgiving): copy it to \code{imf.txt}, edit, and \code{"imf" usehol}. A file calendar knows only the years you have typed into it; a date outside them is treated as having no holidays, so extend the file each year. A name containing a slash or ending in \code{.txt} is taken as a path, which is how a calendar can live anywhere.
 
 The calendar named in \code{config.txt} (\code{holidays = us}) is loaded on first use. If it cannot be loaded---a misspelt name, a deleted file---every workday word reports the problem until you fix it, \cmd{clrhol}, or \cmd{usehol} another: a silently wrong count would be worse than an error. A holiday that falls on a weekend changes nothing, duplicates are dropped, and the list is sorted, so \cmd{hol} is also a tidy way to look at a calendar.
+
+%======================================================================
+\section{Great circles}
+\label{sec:nav}
+
+The \code{nav} module is the useful core of the HP-41 Navigation Pac: how far it is from one place to another along the great circle, in which direction one sets out, and where one is on the way. A place is its latitude and longitude in decimal degrees, north and east positive, as the solar words of Section~\ref{sec:dates} take them. The location words of the \code{std} module leave a third item, the name of the time zone; a zone name after a place is skipped here, so those words can be used as they are.
+\begin{center}
+\begin{tabular}{@{}llp{0.42\textwidth}@{}}
+\toprule
+\cmd{gcdist}    & \stk{lat1 lon1 lat2 lon2 -- km}       & the distance in kilometres \\
+\cmd{gcbearing} & \stk{lat1 lon1 lat2 lon2 -- deg}      & the direction of setting out, in degrees clockwise from north \\
+\cmd{gcpoint}   & \stk{lat1 lon1 lat2 lon2 f -- lat lon} & the point a fraction $f$ of the way along \\
+\cmd{gcdest}    & \stk{lat1 lon1 deg km -- lat lon}     & where a bearing and a distance lead \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{rpn}
+alexandria kranj gcdist            \ 7109.410658
+alexandria kranj gcbearing         \ 50.325900: north-east at first
+kranj alexandria gcbearing         \ 299.860573: and not the opposite on the way back
+alexandria kranj 0.5 gcpoint
+[0] ℝ : 52.658887                  \ half way is south of Greenland, at 52.7 N
+[1] ℝ : -34.837806                 \ 34.8 W
+alexandria 90 1000 gcdest          \ 38.240875  -65.567033: 1000 km due east, out at sea
+40.6413 -73.7781 51.47 -0.4543 gcdist      \ 5540.018970, New York to London, typed
+\end{rpn}
+The Earth is taken as a sphere of its mean radius, 6371.0088~km, which is what a great circle supposes. Against the ellipsoid that is right to about half a percent: the geodesic from Alexandria to Kranj is 7127.7~km. Bearings are in degrees, not radians, because latitudes and longitudes are. For nautical miles divide by 1.852. The two points on the way come back as latitude and longitude, ready for \cmd{sunrise} or another \cmd{gcdist}; places exactly opposite each other have no single great circle between them, and \cmd{gcpoint} says so.
 
 %======================================================================
 \section{Finance}
@@ -1880,12 +2009,12 @@ The HP-41 took plug-in ROMs; MM-41 takes modules. A module is a named set of com
 \begin{rpn}
 MM-41>> modules
 module       version  words  summary
-core         2.8         96  arithmetic, functions, logic, the stack, words and the session
+core         2.9         96  arithmetic, functions, logic, the stack, words and the session
 decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
 finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
 complex      1.0          7  complex numbers: parts, argument, conjugate, construction
 special      1.1         24  gamma, beta, the normal distribution, error, Bessel, Airy, elliptic, zeta and more
-stat         1.0         27  descriptive statistics, curve fitting, regression, t/chi-square/F/binomial/Poisson distributions
+stat         1.1         38  descriptive statistics, curve fitting, regression, t/chi-square/ANOVA tests, rank correlation, t/chi-square/F/binomial/Poisson distributions
 random       1.0         16  draws from named distributions, resampling and Monte Carlo over a word
 ode          1.0          2  initial-value problems y' = f(t, y) over a word, scalar or system (RKF45)
 survival     1.1         31  lifetime laws (Gompertz-Makeham and others), survival and hazard, life tables, annuities, Kaplan-Meier, fits
@@ -1894,7 +2023,9 @@ plot         1.0         25  graphs in the terminal: lines, points, steps, bars,
 matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
 mathpac      1.0         25  the rest of the HP-41 Math Pac: triangle solutions, coordinate transformations, Fourier series; polar and degree conversions, number bases
-strings      1.0          7  string construction and manipulation
+bits         1.0         13  whole numbers as bit patterns: and, or, xor, not, shifts, rotations and bit tests in a word of 1 to 53 bits
+nav          1.0          4  great-circle distance, bearing, destination and waypoints between places given by latitude and longitude
+strings      1.1         15  strings: joining, cutting, searching and replacing, case, character codes, numbers as text and back
 registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
 dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
 programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
@@ -2127,7 +2258,7 @@ The following words are loaded from \code{modules/std.mm} in the configuration d
 \section{Coming from MM-15, MM-14, MM-11 or MM-B1}
 \label{app:changes}
 
-MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones, and definitions over several lines; 2.8 the rest of the HP-41 Math Pac: triangles, frames, Fourier series. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
+MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones, and definitions over several lines; 2.8 the rest of the HP-41 Math Pac: triangles, frames, Fourier series; 2.9 statistical tests, great circles, whole numbers as bits, and the string functions the 41's Extended Functions had. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
 \begin{itemize}
   \item The binary is \code{mm41}, the configuration directory \code{\textasciitilde/.config/mm41/}. Copy \code{user\_words.txt}, \code{registers.txt} and \code{config.txt} across from \code{mm\_15} if you want them.
   \item \code{predefined\_macros.txt} is now the word module \code{modules/std.mm} and is installed there; the old file is not read. Your own additions belong in \code{user\_words.txt} or in a module of your own.

@@ -1,9 +1,72 @@
-
-[0] ℝ : 6.000000
-[1] 𝒮 : "FEDCBA"
-[2] ℝ : 3.000000
-[3] 𝒮 : "bc"
-[4] ℝ : 5.000000
-[5] ℝ : 8.000000
-[6] ℝ : 12.750000
-[exit 0]
+2.000000
+-1.000000
+0.000000
+-1.000000
+1.000000
+a+b+c
+bbbbbb
+abc
+hell wrld
+aXXbXXc
+[abc]
+0.000000
+0.000000
+a b
+A
+ab
+č
+€
+4.000000
+65.000000
+97.000000
+269.000000
+8364.000000
+128512.000000
+1114111.000000
+3.141593
+100.000000
+2.5
+0.30
+-0.500000
+3.14
+3
+1234.50
+2.34
+0.00
+1000000000000000000000.0
+0.12
+12.500000
+-300.000000
+7.000000
+0.500000
+1.000000
+3.1416
+1.235e+04
+Total: 1234.50 EUR
+1234.568000
+Error: str2num: "1,5" is not a number
+Error: str2num: "0x10" is not a number
+Error: str2num: "" is not a number
+Error: str2num: "abc" is not a number
+Error: str2num: "inf" is not a number
+Error: str2num: "1 2" is not a number
+Error: str2num: expected a string on the stack
+Error: chr: needs a character code: a whole number from 1 to 1114111, the surrogates 55296 to 57343 excepted
+Error: chr: needs a character code: a whole number from 1 to 1114111, the surrogates 55296 to 57343 excepted
+Error: chr: needs a character code: a whole number from 1 to 1114111, the surrogates 55296 to 57343 excepted
+Error: chr: needs a character code: a whole number from 1 to 1114111, the surrogates 55296 to 57343 excepted
+Error: asc: the string is empty
+Error: asc: expected a string on the stack
+Error: spos: expected a string on the stack
+Error: spos: expected a string on the stack
+Error: srep: the text to replace is empty
+Error: srep: expected a string on the stack
+Error: strim: expected a string on the stack
+Error: num2str: needs a real or a decimal number
+Error: num2str: needs a real or a decimal number
+Error: fix2str: must be between 0 and 30
+Error: fix2str: must be between 0 and 30
+Error: fix2str: needs a real or a decimal number, and the number of digits after the point
+Error: fix2str: needs a finite number
+{}
+[exit 1]

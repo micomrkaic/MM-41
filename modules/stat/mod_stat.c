@@ -10,7 +10,9 @@
 /* The stat module: the HP-41 Stat Pac and the Advantage Pac's curve
  * fitting, on vectors and matrices. A vector is a real matrix with one row
  * or one column. Fits return the coefficients and R² as a row vector;
- * `ols` is multiple regression with an intercept added for you. The
+ * `ols` is multiple regression with an intercept added for you. The tests
+ * (t, chi-square, one-way analysis of variance) leave the statistic, its
+ * degrees of freedom and the two-sided p, the p on top. The
  * distribution words give the CDF and its inverse for t, chi-square, F,
  * binomial and Poisson (the normal is in the special module: ncdf, nquant). */
 
@@ -27,6 +29,7 @@
 #include <gsl/gsl_matrix.h>
 #include <gsl/gsl_vector.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -374,6 +377,401 @@ static int pois(Stack *s, const char *what, int cdf) {
 static int op_poispdf(Stack *s) { return pois(s, "poispdf", 0); }
 static int op_poiscdf(Stack *s) { return pois(s, "poiscdf", 1); }
 
+/* ---- tests: the Stat Pac's t statistics, chi-square, analysis of variance ----
+ *
+ * A test leaves its statistic, the degrees of freedom and the two-sided p,
+ * the p on top (as logrank does in the survival module). */
+
+static int all_finite(const char *what, const double *v, size_t n) {
+  for (size_t i = 0; i < n; i++)
+    if (!isfinite(v[i])) return mm_error("%s: value %zu is not a finite number", what, i);
+  return 0;
+}
+
+static int push_t(Stack *s, int drop, double t, double df) {
+  drop_n(s, drop);
+  push_real(s, t);
+  push_real(s, df);
+  push_real(s, 2.0 * gsl_cdf_tdist_Q(fabs(t), df));
+  return 0;
+}
+
+/* One sample of n differences or values against a mean. */
+static int t_one(Stack *s, const char *what, int drop, const double *v, size_t n, double mu) {
+  if (n < 2) return mm_error("%s: needs at least 2 values", what);
+  double sd = gsl_stats_sd(v, 1, n);
+  if (!(sd > 0)) return mm_error("%s: the values do not vary, so there is nothing to test against", what);
+  double t = (gsl_stats_mean(v, 1, n) - mu) / (sd / sqrt((double)n));
+  return push_t(s, drop, t, (double)(n - 1));
+}
+
+/* v mu -- t df p */
+static int op_ttest(Stack *s) {
+  stack_coerce_real(s, 0);
+  if (s->items[s->top].type != TYPE_REAL) return mm_error("ttest: needs a vector and the mean to test it against: v mu ttest");
+  double mu = s->items[s->top].real;
+  if (!isfinite(mu)) return mm_error("ttest: the mean is not a finite number");
+  double *v; size_t n;
+  if (vector_at(s, 1, "ttest", &v, &n) != 0) return -1;
+  int rc = all_finite("ttest", v, n);
+  if (rc == 0) rc = t_one(s, "ttest", 2, v, n, mu);
+  free(v);
+  return rc;
+}
+
+/* x y -- t df p: the paired test is a one-sample test on the differences */
+static int op_ttestpair(Stack *s) {
+  double *x, *y; size_t n;
+  if (two_vectors(s, "ttestpair", &x, &y, &n) != 0) return -1;
+  int rc = all_finite("ttestpair", x, n);
+  if (rc == 0) rc = all_finite("ttestpair", y, n);
+  if (rc == 0) {
+    for (size_t i = 0; i < n; i++) x[i] -= y[i];
+    rc = t_one(s, "ttestpair", 2, x, n, 0.0);
+  }
+  free(x); free(y);
+  return rc;
+}
+
+/* x y -- t df p: two independent samples. Welch's test makes no assumption
+   about the variances; `pooled` is the classical test with one variance
+   for both, the one the Stat Pac computed. */
+static int t_two(Stack *s, const char *what, int pooled) {
+  double *x, *y; size_t nx, ny;
+  if (vector_at(s, 1, what, &x, &nx) != 0) return -1;
+  if (vector_at(s, 0, what, &y, &ny) != 0) { free(x); return -1; }
+  int rc = 0;
+  if (nx < 2 || ny < 2) rc = mm_error("%s: each sample needs at least 2 values", what);
+  if (rc == 0) rc = all_finite(what, x, nx);
+  if (rc == 0) rc = all_finite(what, y, ny);
+  if (rc == 0) {
+    double mx = gsl_stats_mean(x, 1, nx), my = gsl_stats_mean(y, 1, ny);
+    double vx = gsl_stats_variance(x, 1, nx), vy = gsl_stats_variance(y, 1, ny);
+    double a = (double)nx, b = (double)ny, t, df;
+    if (!(vx + vy > 0)) rc = mm_error("%s: neither sample varies, so there is nothing to test against", what);
+    else {
+      if (pooled) {
+        df = a + b - 2.0;
+        double sp2 = ((a - 1.0) * vx + (b - 1.0) * vy) / df;
+        t = (mx - my) / sqrt(sp2 * (1.0 / a + 1.0 / b));
+      } else {
+        double ex = vx / a, ey = vy / b;
+        t = (mx - my) / sqrt(ex + ey);
+        df = (ex + ey) * (ex + ey) / (ex * ex / (a - 1.0) + ey * ey / (b - 1.0));   /* Welch-Satterthwaite */
+      }
+      rc = push_t(s, 2, t, df);
+    }
+  }
+  free(x); free(y);
+  return rc;
+}
+static int op_ttest2(Stack *s)   { return t_two(s, "ttest2", 0); }
+static int op_ttest2eq(Stack *s) { return t_two(s, "ttest2eq", 1); }
+
+static void warn_small_expected(const char *what, double least) {
+  if (least < 5.0)
+    mm_warn("%s: the smallest expected count is %.3g; below 5 the chi-square approximation is poor", what, least);
+}
+
+/* M -- chi2 df p: independence of the rows and columns of a table of counts */
+static int op_chi2test(Stack *s) {
+  const char *wanted = "a table of counts: a real matrix of at least 2 rows and 2 columns";
+  if (stack_top_type(s) != TYPE_MATRIX_REAL) return mm_error("chi2test: needs %s", wanted);
+  const gsl_matrix *m = s->items[s->top].matrix_real;
+  size_t r = m->size1, c = m->size2;
+  if (r < 2 || c < 2) return mm_error("chi2test: needs %s (for one row of counts against expected ones, chi2gof)", wanted);
+  double *rs = xcalloc(r, sizeof *rs), *cs = xcalloc(c, sizeof *cs), total = 0.0;
+  int rc = 0;
+  for (size_t i = 0; i < r && rc == 0; i++)
+    for (size_t j = 0; j < c; j++) {
+      double x = gsl_matrix_get(m, i, j);
+      if (!isfinite(x) || x < 0) { rc = mm_error("chi2test: the count in row %zu, column %zu is not a number of zero or more", i, j); break; }
+      rs[i] += x; cs[j] += x; total += x;
+    }
+  for (size_t i = 0; i < r && rc == 0; i++) if (!(rs[i] > 0)) rc = mm_error("chi2test: row %zu holds no counts", i);
+  for (size_t j = 0; j < c && rc == 0; j++) if (!(cs[j] > 0)) rc = mm_error("chi2test: column %zu holds no counts", j);
+  if (rc == 0) {
+    double chi2 = 0.0, least = INFINITY;
+    for (size_t i = 0; i < r; i++)
+      for (size_t j = 0; j < c; j++) {
+        double e = rs[i] * cs[j] / total, d = gsl_matrix_get(m, i, j) - e;
+        chi2 += d * d / e;
+        if (e < least) least = e;
+      }
+    double df = (double)((r - 1) * (c - 1));
+    warn_small_expected("chi2test", least);
+    drop_n(s, 1);
+    push_real(s, chi2); push_real(s, df); push_real(s, gsl_cdf_chisq_Q(chi2, df));
+  }
+  free(rs); free(cs);
+  return rc;
+}
+
+/* obs exp -- chi2 df p: goodness of fit. The expected values may be counts
+   or proportions or any weights: they are scaled to the observed total. */
+static int op_chi2gof(Stack *s) {
+  double *o, *e; size_t n;
+  if (two_vectors(s, "chi2gof", &o, &e, &n) != 0) return -1;
+  int rc = 0;
+  double so = 0.0, se = 0.0;
+  if (n < 2) rc = mm_error("chi2gof: needs at least 2 classes");
+  for (size_t i = 0; i < n && rc == 0; i++) {
+    if (!isfinite(o[i]) || o[i] < 0) rc = mm_error("chi2gof: observed count %zu is not a number of zero or more", i);
+    else if (!isfinite(e[i]) || !(e[i] > 0)) rc = mm_error("chi2gof: expected value %zu must be positive", i);
+    so += o[i]; se += e[i];
+  }
+  if (rc == 0 && !(so > 0)) rc = mm_error("chi2gof: there are no observations");
+  if (rc == 0) {
+    double chi2 = 0.0, least = INFINITY;
+    for (size_t i = 0; i < n; i++) {
+      double ex = e[i] * so / se, d = o[i] - ex;
+      chi2 += d * d / ex;
+      if (ex < least) least = ex;
+    }
+    double df = (double)(n - 1);
+    warn_small_expected("chi2gof", least);
+    drop_n(s, 2);
+    push_real(s, chi2); push_real(s, df); push_real(s, gsl_cdf_chisq_Q(chi2, df));
+  }
+  free(o); free(e);
+  return rc;
+}
+
+/* ---- one-way analysis of variance: y g ---- */
+
+typedef struct { double label, sum, ss; size_t n; } Group;
+typedef struct {
+  Group *g; size_t k, n;
+  double ssb, ssw, dfb, dfw, F, p;
+} Anova;
+
+static int cmp_double(const void *a, const void *b) {
+  double x = *(const double *)a, y = *(const double *)b;
+  return (x > y) - (x < y);
+}
+
+/* y: the observations; g: for each its group, a number (equal numbers, one
+   group). The caller frees a->g. */
+static int anova_core(Stack *s, const char *what, Anova *a) {
+  double *y, *g; size_t n;
+  if (two_vectors(s, what, &y, &g, &n) != 0) return -1;
+  int rc = all_finite(what, y, n);
+  if (rc == 0) rc = all_finite(what, g, n);
+  double *labels = NULL;
+  a->g = NULL;
+  if (rc == 0) {
+    labels = xmalloc(n * sizeof *labels);
+    memcpy(labels, g, n * sizeof *labels);
+    qsort(labels, n, sizeof *labels, cmp_double);
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++) if (i == 0 || labels[i] != labels[i - 1]) labels[k++] = labels[i];
+    if (k < 2) rc = mm_error("%s: needs at least 2 groups (the second vector says which group each value belongs to)", what);
+    else if (n <= k) rc = mm_error("%s: %zu values in %zu groups leave nothing to estimate the variance within them", what, n, k);
+    else {
+      a->g = xcalloc(k, sizeof *a->g);
+      a->k = k; a->n = n;
+      for (size_t j = 0; j < k; j++) a->g[j].label = labels[j];
+      double grand = 0.0;
+      for (size_t i = 0; i < n; i++) {
+        double *hit = bsearch(&g[i], labels, k, sizeof *labels, cmp_double);
+        Group *gr = &a->g[hit - labels];
+        gr->n++; gr->sum += y[i];
+        grand += y[i];
+      }
+      grand /= (double)n;
+      a->ssb = 0.0; a->ssw = 0.0;
+      for (size_t j = 0; j < k; j++) {
+        double m = a->g[j].sum / (double)a->g[j].n;
+        a->ssb += (double)a->g[j].n * (m - grand) * (m - grand);
+      }
+      for (size_t i = 0; i < n; i++) {
+        double *hit = bsearch(&g[i], labels, k, sizeof *labels, cmp_double);
+        Group *gr = &a->g[hit - labels];
+        double d = y[i] - gr->sum / (double)gr->n;
+        gr->ss += d * d;
+        a->ssw += d * d;
+      }
+      a->dfb = (double)(k - 1); a->dfw = (double)(n - k);
+      if (!(a->ssw > 0)) {
+        rc = mm_error("%s: the values do not vary within the groups, so there is nothing to test against", what);
+        free(a->g); a->g = NULL;
+      } else {
+        a->F = (a->ssb / a->dfb) / (a->ssw / a->dfw);
+        a->p = gsl_cdf_fdist_Q(a->F, a->dfb, a->dfw);
+      }
+    }
+  }
+  free(labels); free(y); free(g);
+  return rc;
+}
+
+/* y g -- F df1 df2 p */
+static int op_anova(Stack *s) {
+  Anova a;
+  if (anova_core(s, "anova", &a) != 0) return -1;
+  free(a.g);
+  drop_n(s, 2);
+  push_real(s, a.F); push_real(s, a.dfb); push_real(s, a.dfw); push_real(s, a.p);
+  return 0;
+}
+
+/* y g --, printed */
+static int op_anovatab(Stack *s) {
+  Anova a;
+  if (anova_core(s, "anovatab", &a) != 0) return -1;
+  printf("  %-10s %6s %14s %14s\n", "group", "n", "mean", "sd");
+  for (size_t j = 0; j < a.k; j++) {
+    const Group *g = &a.g[j];
+    printf("  %-10.6g %6zu %14.6f ", g->label, g->n, g->sum / (double)g->n);
+    if (g->n > 1) printf("%14.6f\n", sqrt(g->ss / (double)(g->n - 1)));
+    else printf("%14s\n", "-");
+  }
+  printf("\n  %-10s %14s %6s %14s %12s %10s\n", "source", "sum of squares", "df", "mean square", "F", "p");
+  printf("  %-10s %14.6f %6.0f %14.6f %12.6f %10.6f\n", "between", a.ssb, a.dfb, a.ssb / a.dfb, a.F, a.p);
+  printf("  %-10s %14.6f %6.0f %14.6f\n", "within", a.ssw, a.dfw, a.ssw / a.dfw);
+  printf("  %-10s %14.6f %6.0f\n", "total", a.ssb + a.ssw, a.dfb + a.dfw);
+  free(a.g);
+  drop_n(s, 2);
+  return 0;
+}
+
+/* ---- ranks and rank correlation ---- */
+
+typedef struct { double v; size_t i; } Ranked;
+static int cmp_ranked(const void *a, const void *b) {
+  double x = ((const Ranked *)a)->v, y = ((const Ranked *)b)->v;
+  return (x > y) - (x < y);
+}
+
+/* The ranks of v, from 1; equal values share the mean of their ranks. */
+static void ranks_of(const double *v, size_t n, double *r) {
+  Ranked *o = xmalloc(n * sizeof *o);
+  for (size_t i = 0; i < n; i++) { o[i].v = v[i]; o[i].i = i; }
+  qsort(o, n, sizeof *o, cmp_ranked);
+  for (size_t i = 0; i < n;) {
+    size_t j = i;
+    while (j + 1 < n && o[j + 1].v == o[i].v) j++;
+    double mean_rank = 0.5 * (double)(i + j) + 1.0;
+    for (size_t k = i; k <= j; k++) r[o[k].i] = mean_rank;
+    i = j + 1;
+  }
+  free(o);
+}
+
+/* v -- r, the same shape */
+static int op_rank(Stack *s) {
+  double *v; size_t n;
+  if (vector_at(s, 0, "rank", &v, &n) != 0) return -1;
+  if (all_finite("rank", v, n) != 0) { free(v); return -1; }
+  double *r = xmalloc(n * sizeof *r);
+  ranks_of(v, n, r);
+  gsl_matrix *m = s->items[s->top].matrix_real;
+  for (size_t i = 0; i < n; i++) {
+    if (m->size2 == 1) gsl_matrix_set(m, i, 0, r[i]);
+    else gsl_matrix_set(m, 0, i, r[i]);
+  }
+  free(v); free(r);
+  return 0;
+}
+
+/* x y -- rho */
+static int op_spearman(Stack *s) {
+  double *x, *y; size_t n;
+  if (two_vectors(s, "spearman", &x, &y, &n) != 0) return -1;
+  int rc = 0;
+  if (n < 2) rc = mm_error("spearman: needs at least 2 pairs");
+  if (rc == 0) rc = all_finite("spearman", x, n);
+  if (rc == 0) rc = all_finite("spearman", y, n);
+  if (rc == 0) {
+    double *rx = xmalloc(n * sizeof *rx), *ry = xmalloc(n * sizeof *ry);
+    ranks_of(x, n, rx); ranks_of(y, n, ry);
+    if (!(gsl_stats_variance(rx, 1, n) > 0) || !(gsl_stats_variance(ry, 1, n) > 0))
+      rc = mm_error("spearman: one of the vectors does not vary, so it has no ranking to correlate");
+    else {
+      double rho = gsl_stats_correlation(rx, 1, ry, 1, n);
+      drop_n(s, 2);
+      push_real(s, rho);
+    }
+    free(rx); free(ry);
+  }
+  free(x); free(y);
+  return rc;
+}
+
+/* ---- polynomial regression: x y n -- coeffs ---- */
+
+#define POLYFIT_MAX_DEGREE 20
+
+/* Least squares in the variable u = (x - centre) / spread, where the powers
+   stay of a size, then the polynomial in u written out in x. The
+   coefficients come highest power first, as pval and roots take them. */
+static int op_polyfit(Stack *s) {
+  stack_coerce_real(s, 0);
+  if (s->items[s->top].type != TYPE_REAL) return mm_error("polyfit: needs two vectors and the degree: x y n polyfit");
+  double dreal = s->items[s->top].real;
+  if (!whole_in(dreal, 0.0, POLYFIT_MAX_DEGREE))
+    return mm_error("polyfit: the degree must be a whole number from 0 to %d", POLYFIT_MAX_DEGREE);
+  size_t deg = (size_t)dreal, p = deg + 1;
+  double *x, *y; size_t nx, n;
+  if (vector_at(s, 2, "polyfit", &x, &nx) != 0) return -1;
+  if (vector_at(s, 1, "polyfit", &y, &n) != 0) { free(x); return -1; }
+  int rc = 0;
+  if (nx != n) rc = mm_error("polyfit: the vectors have %zu and %zu elements", nx, n);
+  else if (n < p) rc = mm_error("polyfit: a polynomial of degree %zu has %zu coefficients, more than the %zu points", deg, p, n);
+  if (rc == 0) rc = all_finite("polyfit", x, n);
+  if (rc == 0) rc = all_finite("polyfit", y, n);
+  if (rc == 0) {
+    double lo = gsl_stats_min(x, 1, n), hi = gsl_stats_max(x, 1, n);
+    double centre = 0.5 * (lo + hi), spread = 0.5 * (hi - lo);
+    if (!(spread > 0)) {
+      if (deg > 0) rc = mm_error("polyfit: every x is the same, which fixes a constant and nothing more");
+      spread = 1.0;
+    }
+    if (rc == 0) {
+      gsl_matrix *V = gsl_matrix_alloc(n, p);
+      for (size_t i = 0; i < n; i++) {
+        double u = (x[i] - centre) / spread, pw = 1.0;
+        for (size_t j = 0; j < p; j++) { gsl_matrix_set(V, i, j, pw); pw *= u; }
+      }
+      gsl_vector_view yv = gsl_vector_view_array(y, n);
+      gsl_vector *c = gsl_vector_alloc(p);
+      gsl_matrix *cov = gsl_matrix_alloc(p, p);
+      gsl_multifit_linear_workspace *ws = gsl_multifit_linear_alloc(n, p);
+      double chisq;
+      size_t rank;
+      int st = gsl_multifit_linear_tsvd(V, &yv.vector, 1e-12, c, cov, &chisq, &rank, ws);
+      gsl_multifit_linear_free(ws);
+      gsl_matrix_free(V); gsl_matrix_free(cov);
+      if (st != 0 || rank < p)
+        rc = mm_error("polyfit: the points do not determine a polynomial of degree %zu (too few different x)", deg);
+      else {
+        /* sum c_j u^j with u = (x - centre)/spread, written out in x by
+           Horner's scheme: q <- q * (x - centre)/spread + c_j */
+        double out[POLYFIT_MAX_DEGREE + 2] = { 0.0 };      /* out[k] is the coefficient of x^k */
+        size_t len = 1;
+        out[0] = gsl_vector_get(c, deg);
+        for (size_t j = deg; j-- > 0;) {
+          double next[POLYFIT_MAX_DEGREE + 2];
+          for (size_t k = 0; k <= len; k++) {
+            double below = k > 0 ? out[k - 1] : 0.0, here = k < len ? out[k] : 0.0;
+            next[k] = (below - centre * here) / spread;
+          }
+          next[0] += gsl_vector_get(c, j);
+          len++;
+          memcpy(out, next, len * sizeof *out);
+        }
+        double rev[POLYFIT_MAX_DEGREE + 1];
+        for (size_t j = 0; j < p; j++) rev[j] = out[deg - j];
+        drop_n(s, 3);
+        rc = push_row(s, rev, p);
+      }
+      gsl_vector_free(c);
+    }
+  }
+  free(x); free(y);
+  return rc;
+}
+
 static const Op table[] = {
   { "mean",     1, op_mean,     "Statistics", "v -- m", "mean of a vector (a real; cmean gives column means as a row)", "[1 5 $ 2 4 4 4 6] mean" },
   { "sd",       1, op_sd,       "Statistics", "v -- s", "sample standard deviation (n-1) of a vector", "[1 5 $ 2 4 4 4 6] sd" },
@@ -392,6 +790,17 @@ static const Op table[] = {
   { "powfit",   2, op_powfit,   "Curve fitting", "x y -- [a,b,r2]", "power fit y = a x^b (least squares on logs), x, y > 0", "[1 4 $ 1 2 3 4] [1 4 $ 2 8 18 32] powfit" },
   { "ols",      2, op_ols,      "Curve fitting", "X y -- beta", "multiple regression of y on the columns of X with an intercept added: beta as a column (intercept first)", "[4 1 $ 1 2 3 4] [4 1 $ 2 4 5 9] ols" },
   { "olstab",   2, op_olstab,   "Curve fitting", "X y -- M r2", "the regression table: coefficient, standard error, t, two-sided p per row (intercept first), and R²", "[4 1 $ 1 2 3 4] [4 1 $ 2 4 5 9] olstab" },
+  { "polyfit",  3, op_polyfit,  "Curve fitting", "x y n -- coeffs", "least-squares polynomial of degree n through the points; the coefficients feed pval and roots", "[0 1 2 3] [1 3 11 31] 2 polyfit" },
+  { "ttest",    2, op_ttest,    "Tests", "v mu -- tstat df p", "one-sample t test: is the mean of v different from mu?", "[5.1 4.9 5.6 5.8 6.0] 5 ttest" },
+  { "ttest2",   2, op_ttest2,   "Tests", "x y -- tstat df p", "two-sample t test of equal means, variances free to differ (Welch)", "[5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2" },
+  { "ttest2eq", 2, op_ttest2eq, "Tests", "x y -- tstat df p", "two-sample t test of equal means with one pooled variance (the classical test)", "[5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2eq" },
+  { "ttestpair", 2, op_ttestpair, "Tests", "x y -- tstat df p", "paired t test: is the mean difference between x and y zero?", "[10 12 9 11] [11 14 9 13] ttestpair" },
+  { "chi2test", 1, op_chi2test, "Tests", "M -- chi2 df p", "chi-square test that the rows and columns of a table of counts are independent", "[12 8; 5 15] chi2test" },
+  { "chi2gof",  2, op_chi2gof,  "Tests", "obs expect -- chi2 df p", "chi-square goodness of fit of observed counts to expected ones", "[18 22 20 25 15] [1 1 1 1 1] chi2gof" },
+  { "anova",    2, op_anova,    "Tests", "y grp -- Fstat df1 df2 p", "one-way analysis of variance: do the groups of y share a mean?", "[5 6 7 8 9 10 14 15 16] [1 1 1 2 2 2 3 3 3] anova" },
+  { "anovatab", 2, op_anovatab, "Tests", "y grp --", "print the analysis of variance table and the groups' sizes, means and standard deviations", "[5 6 7 8 9 10 14 15 16] [1 1 1 2 2 2 3 3 3] anovatab" },
+  { "rank",     1, op_rank,     "Tests", "v -- v2", "ranks of the values, from 1; equal values share the mean of their ranks", "[30 10 20 10] rank" },
+  { "spearman", 2, op_spearman, "Tests", "x y -- rho", "Spearman rank correlation of two vectors", "[1 2 3 4 5] [2 1 4 3 5] spearman" },
   { "tcdf",     2, op_tcdf,     "Distributions", "x df -- p", "Student t cumulative distribution", "2 10 tcdf" },
   { "tinv",     2, op_tinv,     "Distributions", "p df -- x", "Student t quantile", "0.975 10 tinv" },
   { "chi2cdf",  2, op_chi2cdf,  "Distributions", "x df -- p", "chi-square cumulative distribution", "3.84 1 chi2cdf" },
@@ -405,6 +814,6 @@ static const Op table[] = {
 };
 
 const Module mm41_mod_stat = {
-  "stat", "1.0", "descriptive statistics, curve fitting, regression, t/chi-square/F/binomial/Poisson distributions",
+  "stat", "1.1", "descriptive statistics, curve fitting, regression, t/chi-square/ANOVA tests, rank correlation, t/chi-square/F/binomial/Poisson distributions",
   table, (int)(sizeof table / sizeof table[0]), NULL, NULL, 0
 };

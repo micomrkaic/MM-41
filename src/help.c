@@ -60,12 +60,16 @@ void help_menu(void) {
   printf("    permonth peryear  taxinfo  \"si-2026\" taxfile  clrtax   x M btax (any scale: rows of from, rate%%)\n");
   subtitle("Statistics, random draws, differential equations (vectors are N x 1 or 1 x N matrices)");
   printf("    v mean sd sem median skew kurt  v p quantile  x y cov corr  v n movavg  v k hist   x y linfit expfit logfit powfit\n");
-  printf("    X y ols olstab   tcdf tinv chi2cdf chi2inv fcdf finv binompdf binomcdf poispdf poiscdf\n");
+  printf("    X y ols olstab   x y n polyfit   tcdf tinv chi2cdf chi2inv fcdf finv binompdf binomcdf poispdf poiscdf\n");
+  printf("    v mu ttest  x y ttest2 ttest2eq ttestpair  M chi2test  obs exp chi2gof  y g anova anovatab  x y spearman  v rank\n");
   printf("    n seed  rnorm runif rpois rexp  n ... normrnd unifrnd poisrnd binomrnd exprnd trnd chi2rnd  resample shuffle  n @f sims  mcstats\n");
   printf("    y0 t0 t1 n @f odeint   y0 t0 t1 @f odesol      (the word is  t y -- y')\n");
   subtitle("The HP-41 Math Pac's triangles, frames and Fourier series (help mathpac; angles in radians, 30 d>r)");
   printf("    a b c sss (sas asa saa ssa ssa2) trishow triarea   [x0 y0] theta setframe  pt toframe fromframe  x y r>p  r theta p>r\n");
   printf("    v k fourier fourpolar  ser t fourval  @f n fsample   x base >base  \"ff\" hex>  deg d>r  rad r>d\n");
+  subtitle("Places and bits (help nav, help bits)");
+  printf("    lat1 lon1 lat2 lon2 gcdist gcbearing   alexandria kranj gcdist   place bearing km gcdest   place place frac gcpoint\n");
+  printf("    i j band bor bxor  i bnot  i n shl shr rol ror  i k bit  bitcount signed   n setwsize  wsize   (32 bits to start)\n");
   subtitle("Survival and income (help survival, help income)");
   printf("    \"makeham\" [a b c] setlaw  then  t surv haz cumhaz lifepdf lifecdf  p lifeinv  lifemean lifemed lifemode  t elife\n");
   printf("    x n tpx nqx  x px qx lx  x0 x1 lifetab  x i ax Ax  x n i axn Axn   t e km nelsonaalen  t1 e1 t2 e2 logrank  t e lifefit\n");
@@ -95,14 +99,15 @@ void help_menu(void) {
   printf("    today now dow dateplus ddays sunrise sunset ...\n");
   printf("    d1 d2 workdays   date n workdayplus   \"us\" usehol  (holiday calendars: us, si, or holidays/*.txt)\n");
   printf("    x hms  h.mmss hr  hms+ hms-  hms>str str>hms  time  (H.MMSS, as the HP-41)   runsw stopsw rclsw\n");
-  printf("    scon substr s2u s2l slen srev int2str eval      \"file\" run   \"file\" batch   !shell command\n");
+  printf("    scon substr spos srep strim s2u s2l slen srev  chr asc  int2str num2str fix2str str2num  eval\n");
+  printf("    \"file\" run   \"file\" batch   !shell command\n");
   subtitle("More help");
   printf("    listfcns            every command by module and category, with stack pictures\n");
   printf("    modules             the loaded modules\n");
     printf("    help <name>         one command in full: what it takes, what it leaves, its example run;\n");
     printf("                        also help <module>, help <category>, help <text> (search), help help\n");
     printf("    help modules        what modules are and how to add one; also help words, decimal, finance,\n");
-    printf("                        workdays, time, numerics, stat, ode, mathpac, syntax\n");
+    printf("                        workdays, time, numerics, stat, ode, mathpac, nav, bits, syntax\n");
   printf("    man mm41, and the manual mm41-manual.pdf in the share/doc directory\n");
   printf("\n");
   skip_stack_printing = true;
@@ -324,6 +329,21 @@ static const Legend legend[] = {
   { "pol",      "a Fourier series in polar form: a row of amplitude and phase for each frequency" },
   { "at",       "where to evaluate, in periods: a real number, or a real matrix taken elementwise" },
   { "base",     "a whole number from 2 to 36" },
+  { "tstat",    "the t statistic" },
+  { "Fstat",    "the F statistic" },
+  { "chi2",     "the chi-square statistic" },
+  { "obs",      "observed counts, as a vector" },
+  { "expect",   "expected counts, proportions or weights, as a vector (scaled to the observed total)" },
+  { "grp",      "a vector that says which group each value belongs to: equal numbers, one group" },
+  { "rho",      "a correlation, from -1 to 1" },
+  { "places",   "a whole number of bit positions" },
+  { "lat1",     "latitude of the first place in decimal degrees, north positive" },
+  { "lon1",     "longitude of the first place in decimal degrees, east positive (a zone name after it is skipped)" },
+  { "lat2",     "latitude of the second place" },
+  { "lon2",     "longitude of the second place (a zone name after it is skipped)" },
+  { "km",       "a distance in kilometres" },
+  { "bearing",  "a direction in degrees clockwise from north" },
+  { "frac",     "a fraction of the way: 0 at the first place, 1 at the second" },
   { "...",      "any further items" },
 };
 
@@ -407,7 +427,8 @@ static bool example_is_safe(const Op *op, const Module *m) {
                                  "time", "runsw", "stopsw", "rclsw", "clrsw",
                                  "view", "viewregs", "viewgroup", "clreg", "edit", "editnew", "editwords", "editword", "editregs",
                                  "usehol", "sethol", "clrhol", "load", "use", "unuse",
-                                 "setframe", "setframe3", "toframe", "fromframe", "frame" };   /* would replace the frame in use */
+                                 "setframe", "setframe3", "toframe", "fromframe", "frame",    /* would replace the frame in use */
+                                 "setwsize" };
   for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
   for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;
   if (m && strcmp(m->name, "programs") == 0) return false;
@@ -667,6 +688,12 @@ static const Topic topics[] = {
     "Fits leave a row vector [a b r2]:  x y linfit (y=a+bx)  expfit (a e^bx)  logfit (a+b ln x)  powfit (a x^b)\n"
     "  X y ols -- beta        multiple regression on the columns of X, intercept added\n"
     "  X y olstab -- M r2     coefficient, standard error, t, p per row, and R^2\n"
+    "  x y n polyfit          the least-squares polynomial of degree n, coefficients as pval and roots take them\n"
+    "Tests leave the statistic, its degrees of freedom and the two-sided p, the p on top:\n"
+    "  v mu ttest   x y ttest2 (Welch)   x y ttest2eq (pooled variance)   x y ttestpair      -- t df p\n"
+    "  M chi2test (a table of counts)    obs expected chi2gof                                -- chi2 df p\n"
+    "  y g anova -- F df1 df2 p   (g says which group each value is in);  y g anovatab prints the table\n"
+    "  x y spearman -- rho   v rank\n"
     "Distributions: x df tcdf, p df tinv, chi2cdf chi2inv, x df1 df2 fcdf, finv, k n p binompdf/binomcdf,\n"
     "k mu poispdf/poiscdf; the normal is ncdf / nquant.\n"
     "Random (module random): n seed; one draw mu sigma rnorm, a b runif, mu rpois, rate rexp;\n"
@@ -695,6 +722,27 @@ static const Topic topics[] = {
     "  ser 0.25 fourval           the series a quarter of the way through the period (fourpolar: amplitude, phase)\n"
     "  255 2 >base   \"ff\" hex>    number bases 2 to 36\n"
     "Manual: chapter The rest of the Math Pac.\n" },
+  { "nav",
+    "Great circles between places on the Earth. A place is its latitude and longitude in decimal\n"
+    "degrees, north and east positive (as for sunrise). The location words of the std module leave\n"
+    "the zone name as a third item; a zone name after a place is skipped, so they work as they are:\n"
+    "  alexandria kranj gcdist           the distance in kilometres (divide by 1.852 for nautical miles)\n"
+    "  alexandria kranj gcbearing        the direction of setting out, degrees clockwise from north\n"
+    "  alexandria kranj 0.5 gcpoint      the point half way: lat lon\n"
+    "  alexandria 90 1000 gcdest         where 1000 km on a bearing of 90 degrees lead: lat lon\n"
+    "  38.8 -77.05 46.24 14.36 gcdist    the same with the numbers typed\n"
+    "The Earth is taken as a sphere of its mean radius, 6371.0088 km: right to about half a percent.\n"
+    "Manual: chapter Great circles.\n" },
+  { "bits",
+    "Whole numbers as words of bits. The word is 32 bits wide until n setwsize changes it (1 to 53;\n"
+    "wsize tells). A command takes a number from 0 to 2^wsize - 1, or a negative one, which stands\n"
+    "for its two's complement, and leaves a number from 0 to 2^wsize - 1.\n"
+    "  12 10 band   bor   bxor       and, or, exclusive or          0 bnot       every bit inverted\n"
+    "  1 4 shl    256 4 shr          shifts (what leaves is lost)   x n rol ror  rotations (it comes back)\n"
+    "  5 2 bit                       bit 2 of 5, bit 0 the lowest   255 bitcount  how many bits are set\n"
+    "  4294967295 signed             the word read as a signed number: -1\n"
+    "  0 bnot >hex    x 2 >base      the patterns themselves, by the number bases of mathpac\n"
+    "Manual: chapter Whole numbers as bits.\n" },
   { "survival",
     "Lifetime distributions, life tables, annuities and the estimators of survival analysis.\n"
     "Select a law once, with its parameters; every other word then takes only the age or time:\n"
@@ -789,7 +837,7 @@ void help_topic(const char *topic) {
   if (!strcmp(t, "help")) {
     printf("\n" BOLD "help" RESET "\n");
     printf("    help                 the overview\n");
-    printf("    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, mathpac, syntax\n");
+    printf("    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, mathpac, nav, bits, syntax\n");
     printf("    help <command>       one command: stack entries, result, example (run when harmless)\n");
     printf("    help <module>        every command of a module, e.g. help finance\n");
     printf("    help <category>      every command of a category, e.g. help Stack\n");

@@ -35,12 +35,12 @@ MM-41>> 2 setprec clrtvm 360 n 0.5 i% 300000 pv 0 fv ?pmt
 [5] 𝔻 : -1798.65
 MM-41>> modules
 module       version  words  summary
-core         2.8         96  arithmetic, functions, logic, the stack, words and the session
+core         2.9         96  arithmetic, functions, logic, the stack, words and the session
 decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
 finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
 complex      1.0          7  complex numbers: parts, argument, conjugate, construction
 special      1.1         24  gamma, beta, the normal distribution, error, Bessel, Airy, elliptic, zeta and more
-stat         1.0         27  descriptive statistics, curve fitting, regression, t/chi-square/F/binomial/Poisson distributions
+stat         1.1         38  descriptive statistics, curve fitting, regression, t/chi-square/ANOVA tests, rank correlation, t/chi-square/F/binomial/Poisson distributions
 random       1.0         16  draws from named distributions, resampling and Monte Carlo over a word
 ode          1.0          2  initial-value problems y' = f(t, y) over a word, scalar or system (RKF45)
 survival     1.1         31  lifetime laws (Gompertz-Makeham and others), survival and hazard, life tables, annuities, Kaplan-Meier, fits
@@ -49,7 +49,9 @@ plot         1.0         25  graphs in the terminal: lines, points, steps, bars,
 matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
 mathpac      1.0         25  the rest of the HP-41 Math Pac: triangle solutions, coordinate transformations, Fourier series; polar and degree conversions, number bases
-strings      1.0          7  string construction and manipulation
+bits         1.0         13  whole numbers as bit patterns: and, or, xor, not, shifts, rotations and bit tests in a word of 1 to 53 bits
+nav          1.0          4  great-circle distance, bearing, destination and waypoints between places given by latitude and longitude
+strings      1.1         15  strings: joining, cutting, searching and replacing, case, character codes, numbers as text and back
 registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
 dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
 programs     1.0          1  HP-41 style programs with labels, jumps and subroutines
@@ -139,8 +141,11 @@ loads. `"name" usage` tells you which module a command comes from.
   as written.
 - **Statistics and simulation**: `mean sd median quantile corr`, the Advantage
   Pac's `linfit expfit logfit powfit`, multiple regression `ols`/`olstab` with
-  standard errors, t/chi-square/F/binomial/Poisson distributions; random
-  draws, bootstrap `resample`, and `n @word sims` Monte Carlo with `mcstats`.
+  standard errors, `polyfit`, t/chi-square/F/binomial/Poisson distributions;
+  the Stat Pac's tests (`ttest ttest2 ttestpair`, `chi2test chi2gof`, `anova`
+  with `anovatab`, `spearman`), each leaving statistic, degrees of freedom and
+  p; random draws, bootstrap `resample`, and `n @word sims` Monte Carlo with
+  `mcstats`.
 - **Differential equations**: `y0 t0 t1 n @f odeint` (RKF45), scalar or system.
 - **The rest of the HP-41 Math Pac** (`mathpac`): triangle solutions (`3 4 5
   sss`, `sas asa saa ssa ssa2`, `trishow`, `triarea`), coordinate
@@ -178,7 +183,14 @@ loads. `"name" usage` tells you which module a command comes from.
   `romberg`, `fzero`, `solve`, `minimize`, `deriv`, `fsum`, `fprod`; a
   function with a parameter is a word that fixes it (`: j2 2 besselj ;` then
   `0 10 @j2 integrate`), and `help` shows such an example for each of them.
-- **Strings, registers, dates and the sun**: 1000 numbered registers and any
+- **Great circles** (`nav`): `alexandria kranj gcdist` (km), `gcbearing`,
+  `gcpoint` for the points on the way, `gcdest` for where a bearing and a
+  distance lead; places are latitude and longitude, or the location words.
+- **Whole numbers as bits** (`bits`): `band bor bxor bnot`, `shl shr rol ror`,
+  `bit`, `bitcount`, `signed`, in a word of 1 to 53 bits (`setwsize`).
+- **Strings**: `scon substr spos srep strim`, case, `chr asc`, and numbers as
+  text and back (`num2str fix2str str2num`).
+- **Registers, dates and the sun**: 1000 numbered registers and any
   number of named ones (`6.5 "rate" sto`, `"rate" rcl`; `view regs loan.` for a
   group), of any type; date
   arithmetic; times in the HP-41's H.MMSS (`hms hr hms+ hms-`, `time`, a

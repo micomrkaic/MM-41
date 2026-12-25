@@ -1,0 +1,44 @@
+# the bits module: whole numbers as words of bits (32 at the start)
+wsize .
+12 10 band . 12 10 bor . 12 10 bxor .
+0 bnot . 0 bnot >hex . 255 bnot >hex .
+1 4 shl . 256 4 shr . 1 31 shl >hex . 1 32 shl . 3 31 shl >hex . 255 0 shl . 255 64 shr .
+# rotations bring back what shifts lose
+2147483649 1 rol . 1 1 ror >hex . 305419896 8 rol >hex . 305419896 8 ror >hex . 5 32 rol . 5 33 rol .
+5 0 bit . 5 1 bit . 5 2 bit . 2147483648 31 bit .
+255 bitcount . 0 bitcount . 0 bnot bitcount .
+# a negative number stands for its two's complement, and signed reads a word that way
+-1 >hex . -1 255 band . -1 0 bor >hex . 4294967295 signed . 2147483648 signed . 2147483647 signed . -5 signed .
+5 bnot 1 + signed .
+# masks: the low byte, and a byte swap
+305419896 255 band >hex . 305419896 8 shr 255 band >hex .
+# a word of 16 bits
+16 setwsize wsize .
+0 bnot . 65535 signed . 40000 signed . 1 16 shl . 43690 1 rol . 1 1 ror . -1 >hex . -32768 0 bor .
+# of 8
+8 setwsize 200 100 bxor . 129 1 rol . 255 bitcount . 127 bnot .
+# and the widest, 53: every whole number a real holds
+53 setwsize 0 bnot . 0 bnot bitcount . 1 52 shl . 9007199254740991 1 rol . 4503599627370496 signed .
+# one bit
+1 setwsize 0 bnot . 1 5 rol . 1 1 shl . 1 signed .
+32 setwsize
+# with the number bases
+"ff00" hex> "0ff0" hex> band >hex . 1 5 shl 2 >base .
+# --- what does not fit
+4294967296 1 band
+-2147483649 1 band
+1.5 1 band
+nan bnot
+"a" 1 bor
+1 -1 shl
+1 65 shl
+1 1.5 rol
+1 32 bit
+0 setwsize
+54 setwsize
+2.5 setwsize
+8 setwsize 256 bnot
+300 1 band
+-129 signed
+32 setwsize
+clst

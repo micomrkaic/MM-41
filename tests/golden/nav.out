@@ -1,0 +1,45 @@
+5540.018970
+51.352521
+-41.302671
+52.216674
+-0.438494
+51.500962
+7109.410658
+50.325900
+299.860573
+-34.837806
+52.658887
+-65.567033
+38.240875
+7109.410658
+7109.410658
+-77.046981
+38.805059
+14.361667
+46.241111
+20015.114442
+10007.557221
+0.000000
+90.000000
+180.000000
+1818.647302
+-168.379916
+33.061959
+0.000000
+0.000000
+0.001112
+5332.057994
+5332.057994
+Error: gcdist: the latitude of the first place must lie between -90 and 90 degrees (the latitude comes first)
+Error: gcdist: the longitude of the second place must lie between -180 and 180 degrees
+Error: gcdist: the latitude of the second place must lie between -90 and 90 degrees (the latitude comes first)
+Error: gcdist: the first place needs a latitude and a longitude (in degrees; a zone name after them is skipped)
+Error: gcbearing: needs 4 items on the stack (lat1 lon1 lat2 lon2 -- bearing)
+Error: gcbearing: needs 4 items on the stack (lat1 lon1 lat2 lon2 -- bearing)
+Error: gcpoint: the two places lie opposite each other on the globe, and every great circle joins them
+Error: gcdest: the bearing is not a finite number
+Error: gcpoint: the fraction of the way is not a finite number
+Error: gcdist: the first place needs a latitude and a longitude (in degrees; a zone name after them is skipped)
+Error: gcdist: the first place needs a latitude and a longitude (in degrees; a zone name after them is skipped)
+{}
+[exit 1]

@@ -5,3 +5,44 @@
 "tab\there" slen
 : dec_hr dup 0 2 substr eval swap 3 5 substr eval 60 / + ;
 "12:45" dec_hr
+clst
+# --- 2.9: search, replace, trim, character codes, numbers as text
+"abcdef" "cd" spos . "abcdef" "x" spos . "abc" "" spos . "" "a" spos . "banana" "an" spos .
+"a-b-c" "-" "+" srep . "aaa" "a" "bb" srep . "abc" "x" "y" srep . "hello world" "o" "" srep . "aXbXc" "X" "XX" srep .
+"  abc  " strim "[" swap scon "]" scon . "" strim slen . "   " strim slen . "a b" strim .
+65 chr . 97 chr 98 chr scon . 269 chr . 8364 chr . 128512 chr slen .
+"A" asc . "abc" asc . "č" asc . "€uro" asc . 128512 chr asc . 1114111 chr asc .
+pi num2str . 100 num2str . 2.5d num2str . 0.30d num2str . -0.5 num2str .
+pi 2 fix2str . pi 0 fix2str . 1234.5d 2 fix2str . 2.345d 2 fix2str . -0.001 2 fix2str . 1e21 1 fix2str . 0.125 2 fix2str .
+"12.5" str2num . " -3e2 " str2num . "+7" str2num . ".5" str2num . "1e-3" str2num 1000 * .
+4 setprec pi num2str . sfs 12345.678 num2str . sfs 6 setprec
+"Total: " 1234.5 2 fix2str scon " EUR" scon .
+# a number through text and back
+1234.5678 3 fix2str str2num .
+# what is no number, no character
+"1,5" str2num
+"0x10" str2num
+"" str2num
+"abc" str2num
+"inf" str2num
+"1 2" str2num
+5 str2num
+clst
+0 chr
+55296 chr
+1.5 chr
+1114112 chr
+"" asc
+5 asc
+"a" 5 spos
+5 "a" spos
+"abc" "" "y" srep
+"abc" 1 "y" srep
+5 strim
+(1,2) num2str
+"a" num2str
+pi -1 fix2str
+pi 31 fix2str
+"a" 2 fix2str
+inf 2 fix2str
+clst

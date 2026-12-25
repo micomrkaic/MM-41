@@ -1,0 +1,78 @@
+32.000000
+8.000000
+14.000000
+6.000000
+4294967295.000000
+FFFFFFFF
+FFFFFF00
+16.000000
+16.000000
+80000000
+0.000000
+80000000
+255.000000
+0.000000
+3.000000
+80000000
+34567812
+78123456
+5.000000
+10.000000
+1.000000
+0.000000
+1.000000
+1.000000
+8.000000
+0.000000
+32.000000
+-1
+255.000000
+FFFFFFFF
+-1.000000
+-2147483648.000000
+2147483647.000000
+-5.000000
+-5.000000
+78
+56
+16.000000
+65535.000000
+-1.000000
+-25536.000000
+0.000000
+21845.000000
+32768.000000
+-1
+32768.000000
+172.000000
+3.000000
+8.000000
+128.000000
+9.007199e+15
+53.000000
+4.503600e+15
+9.007199e+15
+-4.503600e+15
+1.000000
+1.000000
+0.000000
+-1.000000
+F00
+100000
+Error: band: 4294967296 does not fit in a word of 32 bits (-2147483648 to 4294967295; setwsize changes the width)
+Error: band: -2147483649 does not fit in a word of 32 bits (-2147483648 to 4294967295; setwsize changes the width)
+Error: band: 1.5 is not a whole number
+Error: bnot: nan is not a whole number
+Error: bor: expected a real number
+Error: shl: the number of places must be a whole number from 0 to 64
+Error: shl: the number of places must be a whole number from 0 to 64
+Error: rol: the number of places must be a whole number from 0 to 1000000
+Error: bit: the bit must be a whole number from 0 to 31
+Error: setwsize: the word size must be a whole number from 1 to 53 (a real holds every whole number only up to 2^53)
+Error: setwsize: the word size must be a whole number from 1 to 53 (a real holds every whole number only up to 2^53)
+Error: setwsize: the word size must be a whole number from 1 to 53 (a real holds every whole number only up to 2^53)
+Error: bnot: 256 does not fit in a word of 8 bits (-128 to 255; setwsize changes the width)
+Error: band: 300 does not fit in a word of 8 bits (-128 to 255; setwsize changes the width)
+Error: signed: -129 does not fit in a word of 8 bits (-128 to 255; setwsize changes the width)
+{}
+[exit 1]

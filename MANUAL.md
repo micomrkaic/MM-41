@@ -102,7 +102,9 @@ vector) · `cumsum_r cumsum_c` · `roots pval` (coefficients highest degree firs
 
 ## Strings, registers, dates
 
-`scon` · `s start end substr` · `s2u s2l slen srev int2str` · `"1 2 +" eval`.
+`scon` · `s start end substr` · `s sub spos` (from 0; −1 if absent) · `s old new srep` · `strim` ·
+`s2u s2l slen srev` · `n chr` · `s asc` (Unicode code points) · `x int2str` · `x num2str` (as displayed) ·
+`x n fix2str` (n decimals) · `s str2num` · `"1 2 +" eval`.
 `x n sto` · `n rcl` (registers 0–999, any type) · named registers: `x "rate" sto` · `"rate" rcl` (a letter, then letters, digits, `_` and `.`; Tab completes after the quote) · `reg clreg` · `pr ffr saveregs loadregs clregs`.
 `view` — the top of the stack in full, a matrix as a table with rows and columns
 numbered from 0, paged when larger than the screen (less scrolls sideways) ·
@@ -153,13 +155,29 @@ source. `make MODULES="..."` chooses the built-in modules.
 
 Vectors (N×1 or 1×N): `mean sd sem median skew kurt` · `v p quantile` · `x y cov` ·
 `x y corr` · `v n movavg` · `v k hist`. Fits `x y linfit|expfit|logfit|powfit --
-[a,b,r2]`; `X y ols -- beta` (intercept added), `X y olstab -- M r2` (coef se t p).
+[a,b,r2]`; `X y ols -- beta` (intercept added), `X y olstab -- M r2` (coef se t p);
+`x y n polyfit -- coeffs` (highest power first, for `pval` and `roots`).
+Tests leave statistic, degrees of freedom, two-sided p (p on top): `v mu ttest` ·
+`x y ttest2` (Welch) · `x y ttest2eq` (pooled) · `x y ttestpair` · `M chi2test` (table of
+counts) · `obs exp chi2gof` (expected scaled to the total) · `y g anova -- F df1 df2 p`
+(g: the group of each value) · `y g anovatab` (prints) · `x y spearman` · `v rank`.
 Distributions: `x df tcdf` `p df tinv` `x df chi2cdf` `p df chi2inv` `x df1 df2 fcdf`
 `p df1 df2 finv` `k n p binompdf|binomcdf` `k mu poispdf|poiscdf`.
 Random: `n seed` · `mu sigma rnorm` `a b runif` `mu rpois` `rate rexp` (one draw) ·
 `n mu sigma normrnd` `n a b unifrnd` `n mu poisrnd` `n m p binomrnd` `n rate exprnd`
 `n df trnd` `n df chi2rnd` (columns) · `v resample` `v shuffle` · `n @f sims -- v` ·
 `v mcstats -- [mean,sd,q05,q50,q95]`.
+
+## Great circles (`nav`) and bits (`bits`)
+
+Places are `lat lon` in decimal degrees (a zone name after them is skipped, so the
+`std` location words work): `p1 p2 gcdist -- km` · `p1 p2 gcbearing -- deg` ·
+`p1 p2 f gcpoint -- lat lon` · `p1 deg km gcdest -- lat lon`. Sphere of radius
+6371.0088 km (about ½ % against the ellipsoid). `alexandria kranj gcdist` → 7109.41.
+
+Whole numbers as words of `wsize` bits (32; `n setwsize`, 1–53; negatives are two's
+complement): `i j band|bor|bxor` · `i bnot` · `i n shl|shr|rol|ror` · `i k bit` ·
+`i bitcount` · `i signed`. `0 bnot >hex` → "FFFFFFFF".
 
 ## Differential equations (`ode`)
 

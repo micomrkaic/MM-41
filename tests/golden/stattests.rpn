@@ -1,0 +1,89 @@
+# the tests of the stat module: t, chi-square, analysis of variance, ranks,
+# and the polynomial fit. The numbers in the comments are scipy's and numpy's
+# for the same data (scipy 1.18: ttest_1samp, ttest_ind, ttest_rel,
+# chi2_contingency without correction, chisquare, f_oneway, spearmanr, polyfit).
+# A test leaves statistic, degrees of freedom, p; `. . .` prints p first.
+# --- t tests
+# t 3.127849, df 6, p 0.020380
+[5.1 4.9 5.6 5.8 6.0 5.5 5.3] 5 ttest . . .
+# Welch: t -3.425572, df 6.983423, p 0.011092
+[5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2 . . .
+# pooled: t -3.338398, df 7, p 0.012447
+[5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2eq . . .
+# paired: t -1.371989, df 4, p 0.241982
+[10 12 9 11 14] [11 14 9 13 13] ttestpair . . .
+# a column works as a row does, and the p alone is on top
+[5.1; 4.9; 5.6; 5.8; 6.0; 5.5; 5.3] 5 ttest .
+clst
+# --- chi-square
+# a 2 x 2 table: chi2 5.012788, df 1, p 0.025161
+[12 8; 5 15] chi2test . . .
+# 3 x 3: chi2 15.280596, df 4, p 0.004153
+[20 15 30; 25 25 10; 12 18 22] chi2test . . .
+# goodness of fit to equal shares: chi2 2.9, df 4, p 0.574697
+[18 22 20 25 15] [1 1 1 1 1] chi2gof . . .
+# expected as proportions or as counts, it is the same: chi2 2, df 2, p 0.367879
+[30 20 50] [0.25 0.25 0.5] chi2gof . . .
+[30 20 50] [25 25 50] chi2gof . . .
+# small expected counts are said to be small
+[3 1; 1 4] chi2test . . .
+# --- analysis of variance: F 60.433333, df 2 and 7, p 0.000038
+[5 6 7 8 9 10 14 15 16 4] [1 1 1 2 2 2 3 3 3 1] anova . . . .
+[5 6 7 8 9 10 14 15 16 4] [1 1 1 2 2 2 3 3 3 1] anovatab
+# the labels are any numbers; two groups give the square of the pooled t
+[5.1 4.9 5.6 5.8 6.0 6.3 5.9 6.8 7.1] [0.5 0.5 0.5 0.5 -3 -3 -3 -3 -3] anova . . . .
+# --- ranks: 4 1.5 3 1.5; rho 0.828571, and 0.684211 with ties
+[30 10 20 10] rank pm drop
+[30; 10; 20; 10] rank pm drop
+[1 2 3 4 5 6] [2 1 4 3 7 5] spearman .
+[1 2 2 3 5] [3 1 1 4 9] spearman .
+[1 2 3] [10 20 30] spearman . [1 2 3] [9 4 1] spearman .
+# --- polynomial fit: 1.052381 -0.533333 1.257143
+[1 2 3 4 5 6 7] [2.1 3.9 9.2 15.8 25.1 36.3 48.8] 2 polyfit pm
+# the coefficients are what pval takes
+4 pval .
+# through the points exactly when the degree allows: x^3 + 2x^2 - x + 3
+[0 1 2 3] [3 5 17 45] 3 polyfit pm drop
+# x far from zero: the fit is made about the middle of the data; value at 1002.5 is 6.15625
+[1000 1001 1002 1003 1004 1005] [3 5 4 8 9 12] 3 polyfit 1002.5 pval .
+# degree 0 is the mean, degree 1 the line of linfit
+[1 2 3 4] [2 4 5 9] 0 polyfit pm drop
+[1 2 3 4] [2 4 5 9] 1 polyfit pm drop
+[1 2 3 4] [2 4 5 9] linfit pm drop
+# --- what cannot be tested
+[1] 0 ttest
+[2 2 2] 2 ttest
+[1 2 3] "a" ttest
+5 5 ttest
+[1 2] [3] ttest2
+[1 1] [2 2] ttest2
+[1 2 3] [1 2] ttestpair
+[1 2 3] [2 3 4] ttestpair
+clst
+[1 2 3] chi2test
+[1 2; 0 0] chi2test
+[1 -2; 3 4] chi2test
+5 chi2test
+[1 2 3] [1 2] chi2gof
+[1 2 3] [1 0 1] chi2gof
+[0 0] [1 1] chi2gof
+[5] [1] chi2gof
+clst
+[1 2 3] [1 1 1] anova
+[1 2 3] [1 2 3] anova
+[1 1 2 2] [1 1 2 2] anova
+[1 2 3] [1 2] anova
+[1 2 3] [1 1 2] anovatab
+clst
+[1 1 1] [1 2 3] spearman
+[1] [1] spearman
+"a" rank
+[1 2; 3 4] rank
+clst
+[1 2 3] [1 2 3] 3 polyfit
+[1 2 3] [1 2 3] 1.5 polyfit
+[1 2 3] [1 2 3] 21 polyfit
+[2 2 2] [1 2 3] 1 polyfit
+[1 1 2 2] [1 2 3 4] 2 polyfit
+[1 2 3] [1 2] 1 polyfit
+clst

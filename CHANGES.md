@@ -1,5 +1,41 @@
 # MM-41 changes
 
+## MM-41 2.9
+
+Four things the HP-41's pacs had and MM-41 did not.
+
+- **Statistical tests** (`stat` 1.1), after the Stat Pac. Each leaves its
+  statistic, the degrees of freedom and the two-sided p, the p on top:
+  `v mu ttest`, `x y ttest2` (Welch: variances free to differ), `x y
+  ttest2eq` (one pooled variance, the classical test), `x y ttestpair`;
+  `M chi2test` for a table of counts and `obs exp chi2gof` for goodness of
+  fit (the expected values are scaled to the observed total, so counts and
+  proportions both do; a warning when an expected count is below 5);
+  `y g anova -- F df1 df2 p`, one-way, with the group of each value in a
+  second vector so that groups need not be of a size, and `anovatab`, which
+  prints the table; `x y spearman` and `v rank`. Also `x y n polyfit`, the
+  least-squares polynomial, with its coefficients as `pval` and `roots`
+  take them. The golden test carries scipy's numbers for the same data.
+- **Great circles** (new module `nav`), the core of the Navigation Pac:
+  `gcdist` (km), `gcbearing` (degrees from north), `gcpoint` (a point a
+  fraction of the way) and `gcdest` (where a bearing and a distance lead).
+  A place is latitude and longitude in decimal degrees; a zone name after
+  it is skipped, so the location words of `std` work as they are:
+  `alexandria kranj gcdist` is 7109.41. The Earth is a sphere of its mean
+  radius, right to about half a percent against the ellipsoid.
+- **Whole numbers as bits** (new module `bits`), after the Advantage Pac's
+  Boolean logic: `band bor bxor bnot`, `shl shr`, `rol ror`, `bit`,
+  `bitcount`, `signed`, in a word of 32 bits or whatever `n setwsize` says,
+  1 to 53 (a real holds every whole number only up to 2^53). A negative
+  number stands for its two's complement. `0 bnot >hex` is "FFFFFFFF".
+- **Strings** (`strings` 1.1), after the Extended Functions module:
+  `s sub spos` (position, -1 if absent), `s old new srep`, `strim`, `chr`
+  and `asc` (Unicode code points, written as UTF-8), `num2str` (a number as
+  the stack shows it), `x n fix2str` (n digits after the point; exact for a
+  decimal) and `str2num`, which reads a number and nothing else.
+- `help nav`, `help bits`, a longer `help stat`; manual sections for each;
+  four more steps in the tutorial.
+
 ## MM-41 2.8
 
 A new module, `mathpac`: the rest of the HP-41C Math Pac. Of the pac's ten

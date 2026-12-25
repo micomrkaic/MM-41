@@ -227,6 +227,12 @@ the other file words, and they are what the date words work with ("1.1.2025").
 > clst "MM-" "41" scon
 ? "MM-41"
 
+spos finds one string in another (from 0; -1 if it is not there), srep replaces, strim
+trims. num2str and fix2str turn a number into text, str2num reads one back; chr and asc
+go between characters and their codes. A line for a report:
+> clst "Total: " 1234.5 2 fix2str scon
+? "Total: 1234.50"
+
 A string can also be evaluated: "1 2 +" eval runs it as a line of input. That is the
 loophole through which a word can build and run code, and through which a line of a
 file becomes a calculation.
@@ -430,6 +436,13 @@ And hr turns a time, string or number, into decimal hours: 17:55 is
 > clst "17:55" hr
 ? 17.916667
 
+The same location words measure the Earth. gcdist is the distance between two places
+along the great circle, in kilometres; gcbearing the direction of setting out, in
+degrees from north; gcpoint a point on the way; gcdest where a bearing and a distance
+lead (help nav). From Alexandria to Kranj:
+> clst alexandria kranj gcdist
+? near 7109.41 0.01
+
 = Statistics and simulation
 Vectors are data. mean, sd, sem, median, quantile, skew, kurt describe one; cov and corr
 relate two; linfit, expfit, logfit and powfit fit a curve and return [a, b, R^2]; ols
@@ -447,6 +460,13 @@ binompdf binomcdf, poispdf poiscdf. The two-sided 95% critical value of Student'
 with 10 degrees of freedom:
 > clst 0.975 10 tinv
 ? 2.228139
+
+Tests leave their statistic, the degrees of freedom and the two-sided p, the p on top:
+ttest (a sample against a mean), ttest2 and ttestpair (two samples), chi2test (a table
+of counts), anova (several groups; anovatab prints the table). Do these two samples
+share a mean? Welch's test says hardly: p is about 0.011.
+> clst [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+? near 0.011092 0.000001
 
 Random draws: n mu sigma normrnd makes n normal draws as a column (also unifrnd poisrnd
 binomrnd exprnd trnd chi2rnd), rnorm and runif make one. seed makes a run reproducible.
@@ -663,6 +683,12 @@ which are strings:
 
 > clst "11111111" 2 base>
 ? 255
+
+The bits module works on whole numbers as words of bits, 32 wide unless setwsize says
+otherwise: band bor bxor bnot, the shifts shl shr, the rotations rol ror. The low byte
+of a number, by a mask:
+> clst "1234abcd" hex> 255 band >hex
+? "CD"
 
 = Finding your way
 help <name> describes a command: its stack picture, what each item means, an example

@@ -23,7 +23,8 @@
     example:  "foo" "bar" scon
     which leaves:
 [0] 𝒮 : "foobar"
-    see also: substr s2l s2u slen srev int2str 
+    see also: substr s2l s2u slen srev int2str num2str fix2str str2num spos srep strim 
+              chr asc 
 
 
 [1mdet[0m   A -- det(A)   [module matrices, Matrices]
@@ -67,7 +68,7 @@ nothing called "nosuchthing": no command, word, module or category, and no descr
 
 [1mhelp[0m
     help                 the overview
-    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, mathpac, syntax
+    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, mathpac, nav, bits, syntax
     help <command>       one command: stack entries, result, example (run when harmless)
     help <module>        every command of a module, e.g. help finance
     help <category>      every command of a category, e.g. help Stack
