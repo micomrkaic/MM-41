@@ -57,7 +57,7 @@
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
-\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.7}
+\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.8}
 \author{Mico Mrkaic}
 \date{November 2026}
 
@@ -159,7 +159,7 @@ Only that exact shape is rewritten. A quoted name, a second argument, or the com
 \subsection{The tutorial}
 \label{sec:tutor}
 
-MM-41 has grown a lot of corners, and a tour is the quickest way to see what is in them. \cmd{tutor} opens a book of fifteen short chapters---the stack, numbers, words, registers and strings, matrices, the numerical methods, finance, dates, statistics, differential equations, survival, income, graphs, files and scripts, finding your way---in the manner of \code{vimtutor}: each step shows a passage and a line to type, you type it (or anything you like), and when the stack shows what the lesson expects the tutor says \code{ok} and moves on.
+MM-41 has grown a lot of corners, and a tour is the quickest way to see what is in them. \cmd{tutor} opens a book of sixteen short chapters---the stack, numbers, words, registers and strings, matrices, the numerical methods, finance, dates, statistics, differential equations, survival, income, graphs, files and scripts, the Math Pac, finding your way---in the manner of \code{vimtutor}: each step shows a passage and a line to type, you type it (or anything you like), and when the stack shows what the lesson expects the tutor says \code{ok} and moves on.
 \begin{rpn}
 MM-41>> tutor
   Welcome. Each step shows a passage and a line to type; ...
@@ -392,7 +392,7 @@ The three percentage functions follow the HP convention of \emph{keeping} the ba
 
 \subsection{Exponentials, logarithms, trigonometry}
 
-\cmd{exp}, \cmd{ln}, \cmd{log} (base 10); \cmd{sin}, \cmd{cos}, \cmd{tan}, \cmd{asin}, \cmd{acos}, \cmd{atan}; \cmd{sinh}, \cmd{cosh}, \cmd{tanh}, \cmd{asinh}, \cmd{acosh}, \cmd{atanh}. Angles are in radians. All of them accept real and complex arguments and apply elementwise to matrices.
+\cmd{exp}, \cmd{ln}, \cmd{log} (base 10); \cmd{sin}, \cmd{cos}, \cmd{tan}, \cmd{asin}, \cmd{acos}, \cmd{atan}; \cmd{sinh}, \cmd{cosh}, \cmd{tanh}, \cmd{asinh}, \cmd{acosh}, \cmd{atanh}. Angles are in radians; \cmd{d>r} and \cmd{r>d} convert from and to degrees (Section~\ref{sec:mathpac}). All of them accept real and complex arguments and apply elementwise to matrices.
 
 \subsection{The promotion rule}
 \label{sec:promotion}
@@ -1309,6 +1309,171 @@ A system is the same with $y$ a row vector: the word receives $t$ and a $1\times
 (\code{1 1 ones *} turns a real into a $1\times 1$ matrix so that \cmd{join\_h} can assemble the row.) Parameters go in registers, as for the numerical methods. A problem that blows up before $t_1$, or one too stiff for an explicit method at the current \cmd{tol}, ends in an error naming the $t$ reached; \cmd{nevals} reports the evaluations of the last call.
 
 %======================================================================
+\section{The rest of the Math Pac}
+\label{sec:mathpac}
+
+The HP-41C Math Pac was a plug-in module of ten programs. Seven of them have long had their counterparts in MM-41:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Math Pac program & here \\
+\midrule
+Matrix Operations & \cmd{det}, \cmd{minv} and the rest of Section~\ref{sec:matrices} \\
+Solution to $f(x)=0$ on an Interval & \cmd{fzero}, \cmd{solve} (Section~\ref{sec:numerics}) \\
+Polynomial Solutions/Evaluation & \cmd{roots}, \cmd{pval} \\
+Numerical Integration & \cmd{integrate}, \cmd{romberg} \\
+Differential Equations & \cmd{odeint}, \cmd{odesol} (Section~\ref{sec:ode}) \\
+Complex Operations & complex numbers are a type; every function takes them \\
+Hyperbolics & \cmd{sinh}, \cmd{cosh}, \cmd{tanh} and their inverses \\
+\bottomrule
+\end{tabular}
+\end{center}
+The \code{mathpac} module holds the other three---triangle solutions, coordinate transformations, Fourier series---and with them two things from the same shelf: the conversions that sat on the 41's own keyboard (R-P, P-R, D-R, R-D) and the number bases of the older HP-65 and HP-67 Math Pacs. The pac's programs prompted for their inputs and showed their results one R/S at a time; here each is a command that takes its arguments from the stack and leaves its result as one object. The worked examples of the pac's handbook are in \code{tests/golden/mathpac.rpn}, and give the handbook's numbers.
+
+MM-41 has no degrees mode: angles are radians throughout, in this module as elsewhere. \cmd{d>r} and \cmd{r>d} convert, a number or a whole matrix, so \code{30 d>r} is thirty degrees wherever an angle is wanted. An angle in degrees, minutes and seconds goes through \cmd{hr} first: \code{98.12 hr d>r} is $98^\circ 12'$.
+
+\subsection{Triangles}
+
+A triangle is given by three of its parts, and the command is named after the parts in the order they are typed:
+\begin{center}
+\begin{tabular}{@{}llp{0.55\textwidth}@{}}
+\toprule
+\cmd{sss}  & \stk{a b c -- tri}       & three sides \\
+\cmd{sas}  & \stk{a angC b -- tri}    & two sides and the angle between them \\
+\cmd{asa}  & \stk{angA c angB -- tri} & two angles and the side between them \\
+\cmd{saa}  & \stk{a angB angA -- tri} & a side, the angle at one end of it, the angle opposite it \\
+\cmd{ssa}  & \stk{a b angA -- tri}    & two sides and the angle opposite the first \\
+\cmd{ssa2} & \stk{a b angA -- tri}    & the second triangle with those parts, when there is one \\
+\cmd{triarea} & \stk{tri -- area}     & its area \\
+\cmd{trishow} & \stk{tri -- tri}      & print it \\
+\bottomrule
+\end{tabular}
+\end{center}
+The result is a $2\times 3$ matrix: the sides $a$, $b$, $c$ in the first row and under each the angle opposite it, $A$, $B$, $C$. (The pac numbered the parts round the triangle instead, S1 A1 S2 A2 S3 A3, with A1 between S1 and S2.) Being a matrix it is stored, viewed and taken apart like one: \code{0 getrow} is the sides, \code{1 getrow r>d} the angles in degrees.
+\begin{rpn}
+3 4 5 sss pm
+| 3.0000 4.0000 5.0000 |
+| 0.6435 0.9273 1.5708 |
+trishow
+  side             length   opposite        radians        degrees
+  a              3.000000   A              0.643501      36.869898
+  b              4.000000   B              0.927295      53.130102
+  c              5.000000   C              1.570796      90.000000
+  area 6.000000   perimeter 12.000000
+triarea                      \ 6
+\end{rpn}
+The handbook's navigation problem: an aircraft flies at 140 knots through a wind of 25, and the angle opposite the airspeed in the triangle of velocities is $103^\circ$. The third side is the ground speed:
+\begin{rpn}
+140 25 103 d>r ssa trishow
+  side             length   opposite        radians        degrees
+  a            140.000000   A              1.797689     103.000000
+  b             25.000000   B              0.174885      10.020159
+  c            132.240747   C              1.169019      66.979841
+  area 1610.642818   perimeter 297.240747
+\end{rpn}
+Two sides and an angle that is not between them can fit two triangles: when $A$ is acute and $b \sin A < a < b$, the side $a$ reaches the third side in two places. \cmd{ssa} gives the triangle in which $B$ is acute, \cmd{ssa2} the one in which it is obtuse, and \cmd{ssa2} is an error when the parts fit only one:
+\begin{rpn}
+7 10 30 d>r ssa  1 getrow r>d pm     \ | 30.0000 45.5847 104.4153 |
+7 10 30 d>r ssa2 1 getrow r>d pm     \ | 30.0000 134.4153 15.5847 |
+\end{rpn}
+Parts that close no triangle---a side longer than the other two together, angles that leave nothing for the third---are an error that says which. The sides-only case uses half-angle formulas, so a needle of a triangle keeps its small angle to full precision.
+
+\subsection{Polar coordinates and a second set of axes}
+
+\cmd{r>p} and \cmd{p>r} are the 41's R-P and P-R keys: \code{3 4 r>p} leaves the distance 5 and, on top, the angle 0.927295; \code{2 30 d>r p>r} leaves $x = 1.732051$ and $y = 1$ on top.
+
+The pac's coordinate transformations answer one question: what are the coordinates of a point in a second set of axes, shifted and turned against the first? The second set is the \emph{frame}. It is selected once, and after that \cmd{toframe} and \cmd{fromframe} take only the points:
+\begin{center}
+\begin{tabular}{@{}llp{0.5\textwidth}@{}}
+\toprule
+\cmd{setframe}  & \stk{origin theta --}      & a frame in the plane: its origin \code{[x0 y0]} and the angle it is turned by, counterclockwise \\
+\cmd{setframe3} & \stk{origin axis theta --} & a frame in space: its origin \code{[x0 y0 z0]} and the turn by \code{theta} about the axis \code{[a b c]}, by the right-hand rule \\
+\cmd{toframe}   & \stk{pt -- pt'}            & the coordinates of a point in the frame \\
+\cmd{fromframe} & \stk{pt' -- pt}            & and back \\
+\cmd{frame}     & \stk{--}                   & print the frame in use \\
+\bottomrule
+\end{tabular}
+\end{center}
+A point is a vector of two or three numbers, row or column; a matrix with a point in each row transforms them all at once. With the rotation $R$ by $\theta$ about the axis, a point $p$ has the coordinates $R^T(p - p_0)$ in the frame, and a point $q$ of the frame is $R\,q + p_0$ in the original axes.
+\begin{rpn}
+[1 2] 30 d>r setframe
+frame
+  frame of 2 dimensions
+  origin     1 2
+  turned by  0.5235987756 rad (30 degrees)
+[3 4] toframe pm             \ | 2.7321 0.7321 |
+fromframe pm                 \ | 3 4 |
+[3 4; 1 2; 0 0] toframe pm
+|  2.7321  0.7321 |
+|  0.0000  0.0000 |
+| -1.8660 -1.2321 |
+\end{rpn}
+In space the axis may have any length; only its direction counts. The handbook's example has the origin at $(2.45, 4, 4.25)$ and a turn of $62.5^\circ$ about $(0, -1, -1)$:
+\begin{rpn}
+[2.45 4 4.25] [0 -1 -1] 62.5 d>r setframe3
+[3.9 2.1 7] toframe pm       \ | 3.5861 0.2609 0.5891 |
+[1 1 1] fromframe pm         \ | 2.9117 4.3728 5.8772 |
+\end{rpn}
+A shift alone is the angle 0; a turn alone is the origin at zero. The frame lasts for the session, and \cmd{toframe} without one is an error that shows how to set it.
+
+\subsection{Fourier series}
+
+\cmd{fourier} computes the coefficients of
+\[
+  f(t) \approx \frac{a_0}{2} + \sum_{k=1}^{K} \Bigl( a_k \cos 2\pi k t + b_k \sin 2\pi k t \Bigr)
+\]
+from $N$ equally spaced samples of one period of $f$, with $t$ counted in periods: sample $j$, counting from 0, is $f(j/N)$, and
+\[
+  a_k = \frac{2}{N}\sum_{j=0}^{N-1} y_j \cos\frac{2\pi k j}{N}, \qquad
+  b_k = \frac{2}{N}\sum_{j=0}^{N-1} y_j \sin\frac{2\pi k j}{N}.
+\]
+\begin{center}
+\begin{tabular}{@{}llp{0.55\textwidth}@{}}
+\toprule
+\cmd{fourier}   & \stk{v k -- ser}  & the coefficients up to frequency $k$: a matrix with a row $a_k\;b_k$ for each frequency from 0 \\
+\cmd{fourpolar} & \stk{ser -- pol}  & the same series as amplitudes and phases, each term $c_k \cos(2\pi k t - \varphi_k)$ \\
+\cmd{fourval}   & \stk{ser at -- y} & the series at a time, or at a matrix of times, in periods \\
+\cmd{fsample}   & \stk{xt n -- v}   & $n$ samples of a word over one period, $f(j/n)$, as a column \\
+\bottomrule
+\end{tabular}
+\end{center}
+The handbook's example is twelve samples. (It counts them from 1, so its twelfth sample is the one at $t = 0$ here and comes first.)
+\begin{rpn}
+[15 14.758 17.732 2 -12 -7.758 -11 -9.026 -12 2 14.268 10.026] 3 fourier pm
+|  4.0000 0.0000 |
+| 14.9998 1.0000 |
+|  0.0000 1.0000 |
+| -5.0000 1.0000 |
+dup fourpolar pm
+|  4.0000 0.0000 |
+| 15.0331 0.0666 |
+|  1.0000 1.5708 |
+|  5.0990 2.9442 |
+drop 0.25 fourval            \ 1.999985: a quarter of the way through the period
+\end{rpn}
+The mean of the samples is $a_0/2$, here 2. The highest frequency that $N$ samples can tell apart is $N/2$, and \cmd{fourier} refuses to go beyond it. At exactly $k = N/2$ the sine vanishes at every sample and the cosine term is halved, so that a series with all its frequencies passes through the samples it was computed from.
+
+For a function rather than a table, \cmd{fsample} makes the samples from a word that takes $t$, in periods, and leaves $f(t)$. A triangular wave and the first five terms of its series:
+\begin{rpn}
+: saw dup 0.5 lt if 4 * 1 - else 4 * chs 3 + then ;
+@saw 64 fsample 5 fourier
+[0 0.125 0.25] fourval pm    \ | -0.9350 -0.4861 0.0000 |  (the wave: -1 -0.5 0)
+\end{rpn}
+
+\subsection{Number bases}
+
+\cmd{>base} writes a number in a base from 2 to 36 as a string, with the letters A--Z for the digits above 9; \cmd{base>} reads such a string back. \cmd{>hex} and \cmd{hex>} are the two for base 16.
+\begin{rpn}
+255 2 >base                  \ "11111111"
+255 >hex                     \ "FF"
+"ff" hex>                    \ 255   (either case; "0xff" too)
+"777" 8 base>                \ 511
+0.625 2 >base                \ "0.101"
+3.5 >hex                     \ "3.8"
+\end{rpn}
+A fraction is carried as far as a real holds it, which in bases 2, 4, 8, 16 and 32 is to the end. Whole numbers are exact up to $2^{53}$; beyond that a real no longer holds every one of them, and both commands say so instead of printing digits that are not there. A character that is no digit of the base is an error naming it.
+
+%======================================================================
 \section{Dates, time and the sun}
 
 Dates are strings in the form \code{d.m.yyyy}; leading zeros are optional on input and present on output (\code{"1.2.2025"} and \code{"01.02.2025"} are the same date). Times are strings \code{HH:MM} where they are read off a clock (\cmd{now}, \cmd{sunrise}) and numbers \emph{H.MMSS} where they are calculated with (Section~\ref{sec:hms}).
@@ -1715,7 +1880,7 @@ The HP-41 took plug-in ROMs; MM-41 takes modules. A module is a named set of com
 \begin{rpn}
 MM-41>> modules
 module       version  words  summary
-core         2.7         96  arithmetic, functions, logic, the stack, words and the session
+core         2.8         96  arithmetic, functions, logic, the stack, words and the session
 decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
 finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
 complex      1.0          7  complex numbers: parts, argument, conjugate, construction
@@ -1728,6 +1893,7 @@ income       1.1         38  income distributions (Dagum, Singh-Maddala, Pareto,
 plot         1.0         25  graphs in the terminal: lines, points, steps, bars, histograms, functions; log axes, legend, SVG export
 matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
+mathpac      1.0         25  the rest of the HP-41 Math Pac: triangle solutions, coordinate transformations, Fourier series; polar and degree conversions, number bases
 strings      1.0          7  string construction and manipulation
 registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
 dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
@@ -1961,7 +2127,7 @@ The following words are loaded from \code{modules/std.mm} in the configuration d
 \section{Coming from MM-15, MM-14, MM-11 or MM-B1}
 \label{app:changes}
 
-MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones, and definitions over several lines. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
+MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones, and definitions over several lines; 2.8 the rest of the HP-41 Math Pac: triangles, frames, Fourier series. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
 \begin{itemize}
   \item The binary is \code{mm41}, the configuration directory \code{\textasciitilde/.config/mm41/}. Copy \code{user\_words.txt}, \code{registers.txt} and \code{config.txt} across from \code{mm\_15} if you want them.
   \item \code{predefined\_macros.txt} is now the word module \code{modules/std.mm} and is installed there; the old file is not read. Your own additions belong in \code{user\_words.txt} or in a module of your own.

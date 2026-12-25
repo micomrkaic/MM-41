@@ -14,10 +14,11 @@
     12  Income distribution                      6 steps
     13  Graphs                                   4 steps
     14  Files, scripts and the shell             4 steps
-    15  Finding your way                         7 steps
+    15  The Math Pac                             10 steps
+    16  Finding your way                         7 steps
 
 
-[1m1  The stack[0m  ----------------------------------------------------------------  (1/15)
+[1m1  The stack[0m  ----------------------------------------------------------------  (1/16)
 
 MM-41 is a Reverse Polish calculator: you put numbers on a stack and then say what to
 do with them. There is no = key and there are never any parentheses. 3 + 4 is typed as
@@ -64,7 +65,7 @@ Stack lists them all.
 
 Error: examples: no chapter 'nosuch' (examples lists them)
 
-[1m3  Your own words[0m  -----------------------------------------------------------  (3/15)
+[1m3  Your own words[0m  -----------------------------------------------------------  (3/16)
 
 A word is a command you define, Forth style: a colon, the name, the body, a semicolon.
 Once defined it is used like any built-in. Define hyp, the hypotenuse
@@ -150,7 +151,7 @@ up; that is the way out when the ; was forgotten.)
                    the passage, retry restores the stack, q leaves the tutor.  examples <n> prints a chapter.
   Progress forgotten; tutor starts from chapter 1.
 
-[1m15  Finding your way[0m  --------------------------------------------------------  (15/15)
+[1m16  Finding your way[0m  --------------------------------------------------------  (16/16)
 
 help <name> describes a command: its stack picture, what each item means, an example
 that is run for you, and the related commands. Try it on %chg.
@@ -159,7 +160,7 @@ that is run for you, and the related commands. Try it on %chg.
 
 help <module> lists a module's commands, help <category> a category, help <text>
 searches names and descriptions, and help <topic> explains one subject: finance,
-numerics, survival, income, plot, words, syntax, modules. TAB completes all of them.
+numerics, survival, income, plot, mathpac, words, syntax, modules. TAB completes all.
 
     help finance
 

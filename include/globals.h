@@ -23,7 +23,7 @@
 #include <gsl/gsl_rng.h>
 #include "stack.h"
 
-#define MM41_VERSION "2.7"
+#define MM41_VERSION "2.8"
 #define MAX_PATH 2048
 
 #define HISTORY_FILE ".rpn_history"

@@ -63,6 +63,9 @@ void help_menu(void) {
   printf("    X y ols olstab   tcdf tinv chi2cdf chi2inv fcdf finv binompdf binomcdf poispdf poiscdf\n");
   printf("    n seed  rnorm runif rpois rexp  n ... normrnd unifrnd poisrnd binomrnd exprnd trnd chi2rnd  resample shuffle  n @f sims  mcstats\n");
   printf("    y0 t0 t1 n @f odeint   y0 t0 t1 @f odesol      (the word is  t y -- y')\n");
+  subtitle("The HP-41 Math Pac's triangles, frames and Fourier series (help mathpac; angles in radians, 30 d>r)");
+  printf("    a b c sss (sas asa saa ssa ssa2) trishow triarea   [x0 y0] theta setframe  pt toframe fromframe  x y r>p  r theta p>r\n");
+  printf("    v k fourier fourpolar  ser t fourval  @f n fsample   x base >base  \"ff\" hex>  deg d>r  rad r>d\n");
   subtitle("Survival and income (help survival, help income)");
   printf("    \"makeham\" [a b c] setlaw  then  t surv haz cumhaz lifepdf lifecdf  p lifeinv  lifemean lifemed lifemode  t elife\n");
   printf("    x n tpx nqx  x px qx lx  x0 x1 lifetab  x i ax Ax  x n i axn Axn   t e km nelsonaalen  t1 e1 t2 e2 logrank  t e lifefit\n");
@@ -99,7 +102,7 @@ void help_menu(void) {
     printf("    help <name>         one command in full: what it takes, what it leaves, its example run;\n");
     printf("                        also help <module>, help <category>, help <text> (search), help help\n");
     printf("    help modules        what modules are and how to add one; also help words, decimal, finance,\n");
-    printf("                        workdays, time, numerics, stat, ode, syntax\n");
+    printf("                        workdays, time, numerics, stat, ode, mathpac, syntax\n");
   printf("    man mm41, and the manual mm41-manual.pdf in the share/doc directory\n");
   printf("\n");
   skip_stack_printing = true;
@@ -303,6 +306,24 @@ static const Legend legend[] = {
   { "freq",     "coupons per year: 1, 2, 3, 4, 6 or 12" },
   { "basis",    "day count: 0 30/360, 1 act/act, 2 act/360, 3 act/365, 4 30E/360" },
   { "accrued",  "accrued interest per 100 of face value" },
+  { "c",        "a number" },
+  { "tri",      "a triangle: a 2 x 3 real matrix, the sides a b c over the angles opposite them (radians)" },
+  { "angA",     "the angle opposite side a, in radians (30 d>r for 30 degrees)" },
+  { "angB",     "the angle opposite side b, in radians (30 d>r for 30 degrees)" },
+  { "angC",     "the angle opposite side c, in radians (30 d>r for 30 degrees)" },
+  { "area",     "a real number" },
+  { "deg",      "an angle in degrees: a real number, or a real matrix taken elementwise" },
+  { "rad",      "an angle in radians: a real number, or a real matrix taken elementwise" },
+  { "theta",    "an angle in radians" },
+  { "radius",   "a real number, the distance from the origin" },
+  { "origin",   "where the frame's origin lies, as a vector: [x0 y0], or [x0 y0 z0] in space" },
+  { "axis",     "the axis of rotation as a vector [a b c], of any length" },
+  { "pt",       "a point in the original coordinates: a vector, or a matrix with a point in each row" },
+  { "pt'",      "a point in the coordinates of the frame: a vector, or a matrix with a point in each row" },
+  { "ser",      "a Fourier series: a real matrix with a row a_k b_k for each frequency k from 0" },
+  { "pol",      "a Fourier series in polar form: a row of amplitude and phase for each frequency" },
+  { "at",       "where to evaluate, in periods: a real number, or a real matrix taken elementwise" },
+  { "base",     "a whole number from 2 to 36" },
   { "...",      "any further items" },
 };
 
@@ -353,6 +374,7 @@ static const OwnWord own_words[] = {
   { "odeint",    "t y -- y'",  ": lg swap drop dup 1 swap - * ;   0.1 0 10 20 @lg odeint",  "21 rows of t, y for the logistic y' = y(1-y)", NULL, NULL },
   { "odesol",    "t y -- y'",  ": lg swap drop dup 1 swap - * ;   0.1 0 5 @lg odesol",      "0.942826   (the logistic curve at t = 5)",     NULL, NULL },
   { "sims",      "-- x",       ": coin 0 1 runif 0 round ;   1000 @coin sims mean",         "about 0.5   (the share of heads)",             NULL, NULL },
+  { "fsample",   "t -- f(t)",  ": f 2 pi * * sin ;   @f 8 fsample 2 fourier",               "the series of one sine wave: b_1 = 1 and nothing else (t counts periods)", NULL, NULL },
 };
 
 static void describe_own_word(const Op *op) {
@@ -384,7 +406,8 @@ static bool example_is_safe(const Op *op, const Module *m) {
                                  "savestack", "loadstack", "eval", "exec", "run", "batch", "today", "now",
                                  "time", "runsw", "stopsw", "rclsw", "clrsw",
                                  "view", "viewregs", "viewgroup", "clreg", "edit", "editnew", "editwords", "editword", "editregs",
-                                 "usehol", "sethol", "clrhol", "load", "use", "unuse" };
+                                 "usehol", "sethol", "clrhol", "load", "use", "unuse",
+                                 "setframe", "setframe3", "toframe", "fromframe", "frame" };   /* would replace the frame in use */
   for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
   for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;
   if (m && strcmp(m->name, "programs") == 0) return false;
@@ -657,6 +680,21 @@ static const Topic topics[] = {
     "  y0 t0 t1 @f odesol -- y      the state at t1\n"
     "A system is the same with y a row vector: the word gets t and a 1 x k matrix and leaves a vector of k\n"
     "(1 1 ones * makes a 1 x 1 matrix from a real; join_h assembles the row). Manual: chapter Differential equations.\n" },
+  { "mathpac",
+    "What the HP-41C Math Pac had and MM-41 did not: triangles, a second set of axes, Fourier series;\n"
+    "with them the 41's R-P and D-R keys and the number bases of the older pacs.\n"
+    "Angles are radians here as everywhere: 30 d>r is thirty degrees, r>d goes back.\n"
+    "  3 4 5 sss                  a triangle from its three sides (sas asa saa ssa ssa2 take other parts):\n"
+    "                             a 2 x 3 matrix, the sides over the angles opposite them\n"
+    "  3 4 5 sss trishow          prints it, the angles in degrees too; triarea is its area\n"
+    "  [1 2] 30 d>r setframe      axes with their origin at (1, 2), turned by 30 degrees; then\n"
+    "  [3 4] toframe              the point (3, 4) in those axes, and fromframe back (setframe3 in space)\n"
+    "  3 4 r>p    5 0.9273 p>r    rectangular to polar and back\n"
+    "  [1 2 3 2] 2 fourier        coefficients a_k b_k, k = 0..2, from four samples of one period\n"
+    "  @f 64 fsample 5 fourier    the same for a word f, t -- f(t), with t counted in periods\n"
+    "  ser 0.25 fourval           the series a quarter of the way through the period (fourpolar: amplitude, phase)\n"
+    "  255 2 >base   \"ff\" hex>    number bases 2 to 36\n"
+    "Manual: chapter The rest of the Math Pac.\n" },
   { "survival",
     "Lifetime distributions, life tables, annuities and the estimators of survival analysis.\n"
     "Select a law once, with its parameters; every other word then takes only the age or time:\n"
@@ -751,7 +789,7 @@ void help_topic(const char *topic) {
   if (!strcmp(t, "help")) {
     printf("\n" BOLD "help" RESET "\n");
     printf("    help                 the overview\n");
-    printf("    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, syntax\n");
+    printf("    help <topic>         a short introduction: modules, words, decimal, finance, workdays, time, numerics, stat, ode, mathpac, syntax\n");
     printf("    help <command>       one command: stack entries, result, example (run when harmless)\n");
     printf("    help <module>        every command of a module, e.g. help finance\n");
     printf("    help <category>      every command of a category, e.g. help Stack\n");

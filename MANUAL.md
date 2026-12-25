@@ -166,6 +166,26 @@ Random: `n seed` · `mu sigma rnorm` `a b runif` `mu rpois` `rate rexp` (one dra
 `y0 t0 t1 n @f odeint -- M` (t and state per row, RKF45 to `tol`) · `y0 t0 t1 @f
 odesol -- y`. The word is `t y -- y'`; for a system y is a row vector.
 
+## The rest of the HP-41 Math Pac (`mathpac`)
+
+Angles are radians: `30 d>r`, `x r>d` (a matrix elementwise); `98.12 hr d>r` for 98°12'.
+
+Triangles — a 2×3 matrix, sides a b c over the opposite angles A B C:
+`a b c sss` · `a C b sas` · `A c B asa` · `a B A saa` · `a b A ssa` (B acute) ·
+`a b A ssa2` (B obtuse, when b sin A < a < b) · `tri triarea` · `tri trishow`.
+
+Coordinates — `x y r>p -- r theta` · `r theta p>r -- x y` · a second set of axes,
+selected once: `[x0 y0] theta setframe` · `[x0 y0 z0] [a b c] theta setframe3`
+(turn about an axis, right-hand rule) · `pt toframe` · `pt fromframe` (a vector, or a
+matrix with a point per row) · `frame`.
+
+Fourier series — a_0/2 + Σ a_k cos 2πkt + b_k sin 2πkt, t in periods, sample j at
+t = j/N: `v k fourier -- ser` (rows a_k b_k, k = 0..K ≤ N/2) · `ser fourpolar`
+(amplitude, phase) · `ser t fourval` · `@f n fsample -- v` (the word is `t -- f(t)`).
+
+Number bases 2–36 — `x base >base -- s` · `s base base> -- x` · `x >hex` · `s hex>`
+(fractions too; whole numbers exact to 2^53).
+
 ## Survival analysis (`survival`)
 
 `"law" [params] setlaw` once: `exponential [lambda]` `weibull [k lambda]` `gompertz [b c]`
@@ -206,7 +226,7 @@ script from stdin; `n exit` sets the status; `"NAME" env`. Exit status 0 / 1 (an
 
 ## The tutorial
 
-`tutor` — fifteen chapters you type along with (a passage, a line to type,
+`tutor` — sixteen chapters you type along with (a passage, a line to type,
 `ok` when the stack matches; `skip back again retry`, `q` leaves, progress kept
 in config.txt); `tutor 7`, `tutor finance`, `tutor list`, `tutor reset`.
 `examples 7` prints a chapter as a cookbook with every result, `examples all`

@@ -1,4 +1,4 @@
-.TH MM41 1 "December 2026" "MM-41 2.7" "User Commands"
+.TH MM41 1 "December 2026" "MM-41 2.8" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -430,7 +430,7 @@ builds one (see
 .IR examples/modules/hello ).
 .SS The tutorial
 .B tutor
-opens a book of fifteen short chapters you type along with: each step shows a
+opens a book of sixteen short chapters you type along with: each step shows a
 passage and a line to type, and the tutor moves on when the stack shows what the
 lesson expects (skip, back, again, retry; q leaves; progress is kept in config.txt).
 .B tutor
@@ -511,6 +511,62 @@ and
 with the word
 .BR "t y -- y'" ,
 scalar or system (y a row vector).
+.SS The rest of the HP-41 Math Pac
+The
+.B mathpac
+module holds what the HP-41C Math Pac had and the other modules did not.
+Angles are radians;
+.B "30 d>r"
+is thirty degrees and
+.B r>d
+goes back.
+.PP
+Triangles are 2x3 matrices, the sides a b c over the angles opposite them:
+.B "a b c sss" ,
+.B "a C b sas" ,
+.B "A c B asa" ,
+.B "a B A saa" ,
+.B "a b A ssa"
+and
+.B ssa2
+(the second triangle of the ambiguous case);
+.B trishow
+prints one,
+.B triarea
+is its area.
+.PP
+.B "x y r>p"
+and
+.B "r theta p>r"
+convert between rectangular and polar coordinates. A second set of axes is
+selected once with
+.B "[x0 y0] theta setframe"
+or, in space,
+.B "[x0 y0 z0] [a b c] theta setframe3"
+(a turn about an axis); then
+.B toframe
+and
+.B fromframe
+take a point, or a matrix with a point in each row.
+.PP
+.B "v k fourier"
+gives the Fourier coefficients a_k b_k up to frequency k from the samples of
+one period,
+.B fourpolar
+their amplitudes and phases,
+.B "ser t fourval"
+the series at a time counted in periods, and
+.B "@f n fsample"
+the samples of a word.
+.PP
+.B "x base >base"
+writes a number in a base from 2 to 36 as a string and
+.B "s base base>"
+reads one;
+.B >hex
+and
+.B hex>
+are the pair for base 16.
 .SS Survival analysis
 Select a lifetime law once,
 .BR "\(dqmakeham\(dq [a b c] setlaw"

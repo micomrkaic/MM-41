@@ -613,6 +613,57 @@ the display settings, number mode, tolerance, holiday calendar, skin and this tu
 progress are kept in config.txt in ~/.config/mm41/.
 ? any
 
+= The Math Pac
+The HP-41's Math Pac was a plug-in module of ten programs. Most of what it did the
+chapters before this one have shown; the mathpac module holds the rest: triangles, a
+second set of axes, Fourier series. A triangle from its three sides is a 2 x 3 matrix,
+the sides in the first row and under each the angle opposite it.
+> clst 3 4 5 sss
+? matrix 2x3
+
+trishow prints it, with the angles in degrees beside the radians.
+> trishow
+? any
+
+Angles are radians everywhere in MM-41; d>r and r>d convert. The other triangle
+commands are named after the parts they take, in the order typed: sas, asa, saa, ssa.
+Sides of 3 and 4 with 90 degrees between them, and the area of the triangle:
+> clst 3 90 d>r 4 sas triarea
+? 6
+
+A frame is a second set of axes: here with its origin at (1, 2) and turned by 30
+degrees. It is selected once and stays.
+> clst [1 2] 30 d>r setframe
+? empty
+
+toframe gives a point's coordinates in the frame, fromframe brings them back.
+(setframe3 does the same in space, with an axis to turn about; frame prints the one
+in use.)
+> [3 4] toframe
+? matrix 1x2
+
+> fromframe
+? matrix 1x2
+
+fourier takes the samples of one period and the highest frequency wanted, and leaves a
+row a_k b_k for each frequency from 0. Four samples of 2 - cos(2 pi t):
+> clst [1 2 3 2] 1 fourier
+? matrix 2x2
+
+The first row holds twice the mean, the second the wave: a_1 = -1. fourval evaluates
+the series at a time counted in periods; half way through, the sample 3 comes back.
+> 0.5 fourval
+? 3
+
+@f 64 fsample makes the samples from a word of yours, and fourpolar turns a series
+into amplitudes and phases; help mathpac has them all. Last, numbers in other bases,
+which are strings:
+> clst 255 >hex
+? "FF"
+
+> clst "11111111" 2 base>
+? 255
+
 = Finding your way
 help <name> describes a command: its stack picture, what each item means, an example
 that is run for you, and the related commands. Try it on %chg.
@@ -621,7 +672,7 @@ that is run for you, and the related commands. Try it on %chg.
 
 help <module> lists a module's commands, help <category> a category, help <text>
 searches names and descriptions, and help <topic> explains one subject: finance,
-numerics, survival, income, plot, words, syntax, modules. TAB completes all of them.
+numerics, survival, income, plot, mathpac, words, syntax, modules. TAB completes all.
 > help finance
 ? any
 

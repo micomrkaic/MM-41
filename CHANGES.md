@@ -1,5 +1,43 @@
 # MM-41 changes
 
+## MM-41 2.8
+
+A new module, `mathpac`: the rest of the HP-41C Math Pac. Of the pac's ten
+programs seven already had counterparts here (matrices, the root finder,
+polynomials, integration, differential equations, complex operations,
+hyperbolics); these are the other three, as commands instead of prompting
+programs. The worked examples of the pac's handbook are in
+`tests/golden/mathpac.rpn` and give the handbook's numbers.
+
+- **Triangle solutions.** `a b c sss`, `a C b sas`, `A c B asa`, `a B A
+  saa`, `a b A ssa`, named after the parts in the order typed. The result
+  is a 2×3 matrix, the sides a b c over the angles A B C opposite them;
+  `trishow` prints it with the angles in degrees as well, `triarea` is its
+  area. Where two sides and an angle fit two triangles, `ssa` gives the one
+  with B acute and `ssa2` the other. Parts that close no triangle are an
+  error that says why.
+- **Coordinate transformations.** A second set of axes is selected once:
+  `[x0 y0] theta setframe` in the plane, `[x0 y0 z0] [a b c] theta
+  setframe3` in space (a turn about an axis, right-hand rule). After that
+  `toframe` and `fromframe` take a point, or a matrix with a point in each
+  row; `frame` prints the frame in use.
+- **Fourier series.** `v k fourier` computes a_k and b_k for the
+  frequencies 0 to k from the samples of one period; `fourpolar` gives
+  amplitudes and phases, `ser t fourval` evaluates the series at a time
+  counted in periods, and `@f n fsample` makes the samples from a word.
+  Unlike the pac, which stopped at ten pairs, it goes to the highest
+  frequency the samples can tell apart, N/2.
+- With them, the conversions that were keys on the 41 itself: `x y r>p`,
+  `r theta p>r`, `d>r`, `r>d`. MM-41 has no degrees mode and this release
+  does not add one: angles are radians, and `30 d>r` is thirty degrees.
+- And **number bases**, which the HP-41C Math Pac did not have but the
+  HP-65 and HP-67 Math Pacs did: `x base >base` writes a number in a base
+  from 2 to 36 as a string, `s base base>` reads one, `>hex` and `hex>` are
+  the pair for base 16. Fractions are carried as far as a real holds them;
+  beyond 2^53 both say so instead of printing digits that are not there.
+- `help mathpac`, a chapter in the manual, a sixteenth chapter in the
+  tutorial.
+
 ## MM-41 2.7
 
 - **Named registers.** A string in the place of the register number names

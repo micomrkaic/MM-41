@@ -1,4 +1,4 @@
-MM-41 USER MANUAL, version 2.7
+MM-41 USER MANUAL, version 2.8
 
 Type  manual <chapter or word>  at the prompt to open this file there; in the pager, n finds the next match, q returns.
 
@@ -72,30 +72,35 @@ CONTENTS
   15  NUMERICAL METHODS
   15.1  Functions of your own
   16  DIFFERENTIAL EQUATIONS
-  17  DATES, TIME AND THE SUN
-  17.1  Time in hours, minutes and seconds
-  17.2  Workdays and holidays
-  18  FINANCE
-  18.1  Time value of money
-  18.2  Amortisation
-  18.3  Cash flows: NPV and IRR
-  18.4  Interest-rate conversions and depreciation
-  18.5  Bonds
-  18.6  Dates in the finance module
-  18.7  Dated cash flows: XNPV and XIRR
-  18.8  Gross and net pay
-  19  PROGRAMS
-  20  MODULES
-  20.1  Built-in modules
-  20.2  Word modules
-  20.3  Compiled modules
-  20.4  Which kind to write
-  21  BATCH MODE AND SCRIPTING
-  22  CONFIGURATION AND FILES
-  23  ERRORS
-  24  COMMAND REFERENCE
-  25  THE STD WORD MODULE
-  26  COMING FROM MM-15, MM-14, MM-11 OR MM-B1
+  17  THE REST OF THE MATH PAC
+  17.1  Triangles
+  17.2  Polar coordinates and a second set of axes
+  17.3  Fourier series
+  17.4  Number bases
+  18  DATES, TIME AND THE SUN
+  18.1  Time in hours, minutes and seconds
+  18.2  Workdays and holidays
+  19  FINANCE
+  19.1  Time value of money
+  19.2  Amortisation
+  19.3  Cash flows: NPV and IRR
+  19.4  Interest-rate conversions and depreciation
+  19.5  Bonds
+  19.6  Dates in the finance module
+  19.7  Dated cash flows: XNPV and XIRR
+  19.8  Gross and net pay
+  20  PROGRAMS
+  21  MODULES
+  21.1  Built-in modules
+  21.2  Word modules
+  21.3  Compiled modules
+  21.4  Which kind to write
+  22  BATCH MODE AND SCRIPTING
+  23  CONFIGURATION AND FILES
+  24  ERRORS
+  25  COMMAND REFERENCE
+  26  THE STD WORD MODULE
+  27  COMING FROM MM-15, MM-14, MM-11 OR MM-B1
 
 MM-41 is free software under the GNU General Public License, version 3 or later. Source,
 issues and releases: https://github.com/micomrkaic/MM-41.
@@ -116,7 +121,7 @@ labels and jumps.
 Like the HP-41, it is built from modules. The core knows about numbers, the stack, words
 and errors; everything else—matrices, numerical methods, dates, strings, finance—is a
 module, and you can add your own, either as a file of word definitions or as compiled
-code (Section 20). MM-41 unifies the earlier MM-11, MM-14, MM-15 and MM-B1 calculators.
+code (Section 21). MM-41 unifies the earlier MM-11, MM-14, MM-15 and MM-B1 calculators.
 
 The design has a few fixed points worth knowing before you start.
 
@@ -237,11 +242,12 @@ which go through the same reader, not a change to the language.
 -----------------
 
 MM-41 has grown a lot of corners, and a tour is the quickest way to see what is in them.
-tutor opens a book of fifteen short chapters—the stack, numbers, words, registers and
+tutor opens a book of sixteen short chapters—the stack, numbers, words, registers and
 strings, matrices, the numerical methods, finance, dates, statistics, differential
-equations, survival, income, graphs, files and scripts, finding your way—in the manner
-of vimtutor: each step shows a passage and a line to type, you type it (or anything you
-like), and when the stack shows what the lesson expects the tutor says ok and moves on.
+equations, survival, income, graphs, files and scripts, the Math Pac, finding your
+way—in the manner of vimtutor: each step shows a passage and a line to type, you type it
+(or anything you like), and when the stack shows what the lesson expects the tutor says
+ok and moves on.
 
     MM-41>> tutor
       Welcome. Each step shows a passage and a line to type; ...
@@ -326,7 +332,7 @@ complex, n a whole number, A a matrix, v a vector, s a string, date, cf cash flo
 an execution token, …), and help spells each one out. Examples that would change the
 session—storing registers, switching modes, installing calendars, defining words—are
 shown but not run. Outside the calculator there is man mm41, and mm41 --commands prints
-the complete reference as Markdown (it is also Appendix 24 of this manual).
+the complete reference as Markdown (it is also Appendix 25 of this manual).
 
 ========================================================================================
 3  ENTERING DATA
@@ -570,8 +576,8 @@ that it is available for the next step:
 -------------------------------------------
 
 exp, ln, log (base 10); sin, cos, tan, asin, acos, atan; sinh, cosh, tanh, asinh, acosh,
-atanh. Angles are in radians. All of them accept real and complex arguments and apply
-elementwise to matrices.
+atanh. Angles are in radians; d>r and r>d convert from and to degrees (Section 17). All
+of them accept real and complex arguments and apply elementwise to matrices.
 
 5.3  The promotion rule
 -----------------------
@@ -684,7 +690,7 @@ defined for decimals are
   functions     sqrt exp ln log intg frac round
   percentages   % %t %chg
   comparisons   eq neq lt leq gt geq and or not
-  elsewhere     sto and rcl, savestack and loadstack, int2str, the control words, and the finance module (Section 18), which computes in decimals throughout
+  elsewhere     sto and rcl, savestack and loadstack, int2str, the control words, and the finance module (Section 19), which computes in decimals throughout
   ------------- ----------------------------------------------------------------------------------------------------------------------------------------------
 
 Everything else—trigonometry, complex numbers, matrices, the numerical methods—is binary
@@ -780,7 +786,7 @@ elementwise reciprocal; the matrix inverse is minv.
 
 Solving Ax = b is b A minv *—or, keeping the operands in the natural order,
 A b swap minv *. The std word module adds cond (condition number), norm2, normfro and
-XprimeX (Appendix 25).
+XprimeX (Appendix 26).
 
 7.4  Elements and shape
 -----------------------
@@ -889,7 +895,7 @@ vector.
     [1 3 $ 1 -3 2] roots pm        \ | (1,0) (2,0) |
     [1 3 $ 1 0 1] roots pm         \ | (0,1) (0,-1) |   x^2 + 1
 
-The npv and irr words of the std module are built on these two commands (Appendix 25).
+The npv and irr words of the std module are built on these two commands (Appendix 26).
 
 ========================================================================================
 8  STATISTICS AND SIMULATION
@@ -1500,10 +1506,10 @@ definition (Section 7.5).
 ------------------------
 
 Words also arrive in word modules: files of definitions plugged in at startup, such as
-the shipped std module (Appendix 25). They behave exactly like your own words—the only
+the shipped std module (Appendix 26). They behave exactly like your own words—the only
 difference is where they are stored, so that clrwords does not remove them. listmacros
 lists them by module. If one of your words has the same name as a module’s word, yours
-wins. Section 20 explains how to write a module.
+wins. Section 21 explains how to write a module.
 
 ========================================================================================
 15  NUMERICAL METHODS
@@ -1580,7 +1586,7 @@ or keep it in a register, so that one word serves every value:
     3 0 sto  0 10 @jn integrate     \ J_3 now
     : k 0 rcl * sin ;               \ sin kx with k in register 0
 
-A word from a word module (Section 20) and a built-in command are referenced the same
+A word from a word module (Section 21) and a built-in command are referenced the same
 way (@sin, @npdf), and so is a word that takes a decimal argument and returns one.
 
 Some practical notes.
@@ -1641,13 +1647,207 @@ t₁, or one too stiff for an explicit method at the current tol, ends in an err
 the t reached; nevals reports the evaluations of the last call.
 
 ========================================================================================
-17  DATES, TIME AND THE SUN
+17  THE REST OF THE MATH PAC
+========================================================================================
+
+The HP-41C Math Pac was a plug-in module of ten programs. Seven of them have long had
+their counterparts in MM-41:
+
+  Math Pac program                      here
+  ------------------------------------- -------------------------------------------------------
+  Matrix Operations                     det, minv and the rest of Section 7
+  Solution to f(x) = 0 on an Interval   fzero, solve (Section 15)
+  Polynomial Solutions/Evaluation       roots, pval
+  Numerical Integration                 integrate, romberg
+  Differential Equations                odeint, odesol (Section 16)
+  Complex Operations                    complex numbers are a type; every function takes them
+  Hyperbolics                           sinh, cosh, tanh and their inverses
+
+The mathpac module holds the other three—triangle solutions, coordinate transformations,
+Fourier series—and with them two things from the same shelf: the conversions that sat on
+the 41’s own keyboard (R-P, P-R, D-R, R-D) and the number bases of the older HP-65 and
+HP-67 Math Pacs. The pac’s programs prompted for their inputs and showed their results
+one R/S at a time; here each is a command that takes its arguments from the stack and
+leaves its result as one object. The worked examples of the pac’s handbook are in
+tests/golden/mathpac.rpn, and give the handbook’s numbers.
+
+MM-41 has no degrees mode: angles are radians throughout, in this module as elsewhere.
+d>r and r>d convert, a number or a whole matrix, so 30 d>r is thirty degrees wherever an
+angle is wanted. An angle in degrees, minutes and seconds goes through hr first:
+98.12 hr d>r is 98^(∘)12′.
+
+17.1  Triangles
+---------------
+
+A triangle is given by three of its parts, and the command is named after the parts in
+the order they are typed:
+
+  --------- -------------------- -----------------------------------------------------------
+  sss       a b c -- tri         three sides
+  sas       a angC b -- tri      two sides and the angle between them
+  asa       angA c angB -- tri   two angles and the side between them
+  saa       a angB angA -- tri   a side, the angle at one end of it, the angle opposite it
+  ssa       a b angA -- tri      two sides and the angle opposite the first
+  ssa2      a b angA -- tri      the second triangle with those parts, when there is one
+  triarea   tri -- area          its area
+  trishow   tri -- tri           print it
+  --------- -------------------- -----------------------------------------------------------
+
+The result is a 2 × 3 matrix: the sides a, b, c in the first row and under each the
+angle opposite it, A, B, C. (The pac numbered the parts round the triangle instead, S1
+A1 S2 A2 S3 A3, with A1 between S1 and S2.) Being a matrix it is stored, viewed and
+taken apart like one: 0 getrow is the sides, 1 getrow r>d the angles in degrees.
+
+    3 4 5 sss pm
+    | 3.0000 4.0000 5.0000 |
+    | 0.6435 0.9273 1.5708 |
+    trishow
+      side             length   opposite        radians        degrees
+      a              3.000000   A              0.643501      36.869898
+      b              4.000000   B              0.927295      53.130102
+      c              5.000000   C              1.570796      90.000000
+      area 6.000000   perimeter 12.000000
+    triarea                      \ 6
+
+The handbook’s navigation problem: an aircraft flies at 140 knots through a wind of 25,
+and the angle opposite the airspeed in the triangle of velocities is 103^(∘). The third
+side is the ground speed:
+
+    140 25 103 d>r ssa trishow
+      side             length   opposite        radians        degrees
+      a            140.000000   A              1.797689     103.000000
+      b             25.000000   B              0.174885      10.020159
+      c            132.240747   C              1.169019      66.979841
+      area 1610.642818   perimeter 297.240747
+
+Two sides and an angle that is not between them can fit two triangles: when A is acute
+and bsin A < a < b, the side a reaches the third side in two places. ssa gives the
+triangle in which B is acute, ssa2 the one in which it is obtuse, and ssa2 is an error
+when the parts fit only one:
+
+    7 10 30 d>r ssa  1 getrow r>d pm     \ | 30.0000 45.5847 104.4153 |
+    7 10 30 d>r ssa2 1 getrow r>d pm     \ | 30.0000 134.4153 15.5847 |
+
+Parts that close no triangle—a side longer than the other two together, angles that
+leave nothing for the third—are an error that says which. The sides-only case uses
+half-angle formulas, so a needle of a triangle keeps its small angle to full precision.
+
+17.2  Polar coordinates and a second set of axes
+------------------------------------------------
+
+r>p and p>r are the 41’s R-P and P-R keys: 3 4 r>p leaves the distance 5 and, on top,
+the angle 0.927295; 2 30 d>r p>r leaves x = 1.732051 and y = 1 on top.
+
+The pac’s coordinate transformations answer one question: what are the coordinates of a
+point in a second set of axes, shifted and turned against the first? The second set is
+the frame. It is selected once, and after that toframe and fromframe take only the
+points:
+
+  ----------- ---------------------- --------------------------------------------------------------------------------------------------------------
+  setframe    origin theta --        a frame in the plane: its origin [x0 y0] and the angle it is turned by, counterclockwise
+  setframe3   origin axis theta --   a frame in space: its origin [x0 y0 z0] and the turn by theta about the axis [a b c], by the right-hand rule
+  toframe     pt -- pt’              the coordinates of a point in the frame
+  fromframe   pt’ -- pt              and back
+  frame       --                     print the frame in use
+  ----------- ---------------------- --------------------------------------------------------------------------------------------------------------
+
+A point is a vector of two or three numbers, row or column; a matrix with a point in
+each row transforms them all at once. With the rotation R by θ about the axis, a point p
+has the coordinates R^(T)(p−p₀) in the frame, and a point q of the frame is R q + p₀ in
+the original axes.
+
+    [1 2] 30 d>r setframe
+    frame
+      frame of 2 dimensions
+      origin     1 2
+      turned by  0.5235987756 rad (30 degrees)
+    [3 4] toframe pm             \ | 2.7321 0.7321 |
+    fromframe pm                 \ | 3 4 |
+    [3 4; 1 2; 0 0] toframe pm
+    |  2.7321  0.7321 |
+    |  0.0000  0.0000 |
+    | -1.8660 -1.2321 |
+
+In space the axis may have any length; only its direction counts. The handbook’s example
+has the origin at (2.45,4,4.25) and a turn of 62.5^(∘) about (0,−1,−1):
+
+    [2.45 4 4.25] [0 -1 -1] 62.5 d>r setframe3
+    [3.9 2.1 7] toframe pm       \ | 3.5861 0.2609 0.5891 |
+    [1 1 1] fromframe pm         \ | 2.9117 4.3728 5.8772 |
+
+A shift alone is the angle 0; a turn alone is the origin at zero. The frame lasts for
+the session, and toframe without one is an error that shows how to set it.
+
+17.3  Fourier series
+--------------------
+
+fourier computes the coefficients of
+$$f(t) \approx \frac{a_0}{2} + \sum_{k=1}^{K} \Bigl( a_k \cos 2\pi k t + b_k \sin 2\pi k t \Bigr)$$
+from N equally spaced samples of one period of f, with t counted in periods: sample j,
+counting from 0, is f(j/N), and
+$$a_k = \frac{2}{N}\sum_{j=0}^{N-1} y_j \cos\frac{2\pi k j}{N}, \qquad
+  b_k = \frac{2}{N}\sum_{j=0}^{N-1} y_j \sin\frac{2\pi k j}{N}.$$
+
+  ----------- ------------- -----------------------------------------------------------------------------------------------
+  fourier     v k -- ser    the coefficients up to frequency k: a matrix with a row a_(k) b_(k) for each frequency from 0
+  fourpolar   ser -- pol    the same series as amplitudes and phases, each term c_(k)cos (2πkt−φ_(k))
+  fourval     ser at -- y   the series at a time, or at a matrix of times, in periods
+  fsample     xt n -- v     n samples of a word over one period, f(j/n), as a column
+  ----------- ------------- -----------------------------------------------------------------------------------------------
+
+The handbook’s example is twelve samples. (It counts them from 1, so its twelfth sample
+is the one at t = 0 here and comes first.)
+
+    [15 14.758 17.732 2 -12 -7.758 -11 -9.026 -12 2 14.268 10.026] 3 fourier pm
+    |  4.0000 0.0000 |
+    | 14.9998 1.0000 |
+    |  0.0000 1.0000 |
+    | -5.0000 1.0000 |
+    dup fourpolar pm
+    |  4.0000 0.0000 |
+    | 15.0331 0.0666 |
+    |  1.0000 1.5708 |
+    |  5.0990 2.9442 |
+    drop 0.25 fourval            \ 1.999985: a quarter of the way through the period
+
+The mean of the samples is a₀/2, here 2. The highest frequency that N samples can tell
+apart is N/2, and fourier refuses to go beyond it. At exactly k = N/2 the sine vanishes
+at every sample and the cosine term is halved, so that a series with all its frequencies
+passes through the samples it was computed from.
+
+For a function rather than a table, fsample makes the samples from a word that takes t,
+in periods, and leaves f(t). A triangular wave and the first five terms of its series:
+
+    : saw dup 0.5 lt if 4 * 1 - else 4 * chs 3 + then ;
+    @saw 64 fsample 5 fourier
+    [0 0.125 0.25] fourval pm    \ | -0.9350 -0.4861 0.0000 |  (the wave: -1 -0.5 0)
+
+17.4  Number bases
+------------------
+
+>base writes a number in a base from 2 to 36 as a string, with the letters A–Z for the
+digits above 9; base> reads such a string back. >hex and hex> are the two for base 16.
+
+    255 2 >base                  \ "11111111"
+    255 >hex                     \ "FF"
+    "ff" hex>                    \ 255   (either case; "0xff" too)
+    "777" 8 base>                \ 511
+    0.625 2 >base                \ "0.101"
+    3.5 >hex                     \ "3.8"
+
+A fraction is carried as far as a real holds it, which in bases 2, 4, 8, 16 and 32 is to
+the end. Whole numbers are exact up to 2⁵³; beyond that a real no longer holds every one
+of them, and both commands say so instead of printing digits that are not there. A
+character that is no digit of the base is an error naming it.
+
+========================================================================================
+18  DATES, TIME AND THE SUN
 ========================================================================================
 
 Dates are strings in the form d.m.yyyy; leading zeros are optional on input and present
 on output ("1.2.2025" and "01.02.2025" are the same date). Times are strings HH:MM where
 they are read off a clock (now, sunrise) and numbers H.MMSS where they are calculated
-with (Section 17.1).
+with (Section 18.1).
 
   ----------------- --------------------------- ---------------------------------------------------
   today             -- date                     today’s date
@@ -1661,8 +1861,8 @@ with (Section 17.1).
   tz_offset         date zone -- h              UTC offset in hours of an IANA zone on that date
   sunrise, sunset   date lat lon zone -- time   local sunrise and sunset
   dawn, dusk        date lat lon zone -- time   civil dawn and dusk (sun 6^(∘) below the horizon)
-  hms …                                         times in hours, minutes and seconds, Section 17.1
-  workdays …                                    workdays and holidays, Section 17.2
+  hms …                                         times in hours, minutes and seconds, Section 18.1
+  workdays …                                    workdays and holidays, Section 18.2
   ----------------- --------------------------- ---------------------------------------------------
 
     "1.1.2025" 30 dateplus         \ "31.01.2025"
@@ -1684,7 +1884,7 @@ module push latitude, longitude and zone in one go:
 Add your own with one line in user_words.txt or in a word module of your own:
 home 51.5 -0.12 "Europe/London".
 
-17.1  Time in hours, minutes and seconds
+18.1  Time in hours, minutes and seconds
 ----------------------------------------
 
 The HP-41’s Time module kept times and angles as H.MMSS: the hours (or degrees) before
@@ -1731,7 +1931,7 @@ is 46.24 degrees. The std module’s dec_hr (a "HH:MM" string to decimal hours) 
 simply hr. hms itself takes decimal hours only: a string is already a time, not a number
 of hours.
 
-17.2  Workdays and holidays
+18.2  Workdays and holidays
 ---------------------------
 
 A workday is a Monday to Friday that is not in the holiday calendar, a list of dates the
@@ -1784,13 +1984,13 @@ A holiday that falls on a weekend changes nothing, duplicates are dropped, and t
 is sorted, so hol is also a tidy way to look at a calendar.
 
 ========================================================================================
-18  FINANCE
+19  FINANCE
 ========================================================================================
 
 The finance module is MM-B1, the decimal business calculator, rebuilt as a module: the
 time value of money, amortisation, cash flows, interest-rate conversions, depreciation,
 bonds and day counts, and gross and net pay under the tax rules of the United States and
-Slovenia (section 18.8). Three conventions hold throughout.
+Slovenia (section 19.8). Three conventions hold throughout.
 
 -   Everything is decimal. Every finance word computes in 34-digit decimals and leaves a
     decimal, whatever it was given; a real argument is converted on the way in. You can
@@ -1803,7 +2003,7 @@ Slovenia (section 18.8). Three conventions hold throughout.
 -   Cash received is positive, cash paid is negative. A loan is a positive pv with a
     negative pmt; a savings plan is a negative pmt with a positive fv.
 
-18.1  Time value of money
+19.1  Time value of money
 -------------------------
 
 Like the HP-12C, the module keeps the registers n (periods), i% (rate per period), pv,
@@ -1851,7 +2051,7 @@ exact to the last displayed digit and report an error if no rate satisfies the e
 ?n with both g and fv non-zero (two exponentials, x^(n) and (1+r)^(−n)) does the same
 over 0 to 10 000 periods. The registers are not saved between sessions.
 
-18.2  Amortisation
+19.2  Amortisation
 ------------------
 
 amort prints the schedule of the loan in the registers, period by period: payment,
@@ -1870,7 +2070,7 @@ is g% and amort.
       --- -------------- -------------- -------------- --------------
       tot                         20.07        1000.00
 
-18.3  Cash flows: NPV and IRR
+19.3  Cash flows: NPV and IRR
 -----------------------------
 
 Cash flows are given as a column vector in time order, the first element at t = 0 (the
@@ -1893,7 +2093,7 @@ flows written latest first and the rate as a fraction. Those macros are gone; th
 finance words take the flows in time order and the rate in percent, like every other
 business calculator.
 
-18.4  Interest-rate conversions and depreciation
+19.4  Interest-rate conversions and depreciation
 ------------------------------------------------
 
   --------- ------------------------------------ -------------------------------------------------------------------------------------------
@@ -1912,7 +2112,7 @@ business calculator.
     10000 1000 5 1 2 db     \ 4000   first year, double declining
     10000 1000 5 5 2 db     \ 296    fifth year: capped by the salvage value
 
-18.5  Bonds
+19.5  Bonds
 -----------
 
 Two bond words work in periods, for a bond settled on a coupon date: price per 100 of
@@ -1949,7 +2149,7 @@ basis:
     "1.1.2007" "1.1.2008" 3 yearfrac                 \ 1.0000    actual/365
     20070101 20080101 2 yearfrac                     \ 1.0139    actual/360
 
-18.6  Dates in the finance module
+19.6  Dates in the finance module
 ---------------------------------
 
 A date argument to any finance word is either a date string of the dates module,
@@ -1961,7 +2161,7 @@ combine with the finance words:
     20260315 ymd>date          \ "15.03.2026"
     today 90 dateplus date>ymd \ the numeric date 90 days from now
 
-18.7  Dated cash flows: XNPV and XIRR
+19.7  Dated cash flows: XNPV and XIRR
 -------------------------------------
 
 Irregularly spaced flows are an N × 2 matrix of amount and numeric date, in date order.
@@ -1978,7 +2178,7 @@ real argument; dates that you hold as strings go through date>ymd first. The mat
 also be built up with join_v from 1 × 2 rows, or read from a file with
 [4, 2, "flows.txt"].
 
-18.8  Gross and net pay
+19.8  Gross and net pay
 -----------------------
 
 The salary words answer the questions of a payslip: what is left of a gross pay, what
@@ -2101,7 +2301,7 @@ bracket: the amount it starts from and its rate in percent.
     30000 [3 2 $ 0 10  10000 20  25000 40] btax   \ 6000 = 1000 + 3000 + 2000
 
 ========================================================================================
-19  PROGRAMS
+20  PROGRAMS
 ========================================================================================
 
 Besides words, MM-41 runs HP-41 style programs: text files with one instruction per
@@ -2148,7 +2348,7 @@ prints the listing. Two related commands: batch runs a file of ordinary lines (n
 or tests), and eval evaluates a string.
 
 ========================================================================================
-20  MODULES
+21  MODULES
 ========================================================================================
 
 The HP-41 took plug-in ROMs; MM-41 takes modules. A module is a named set of commands
@@ -2158,7 +2358,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
 
     MM-41>> modules
     module       version  words  summary
-    core         2.7         96  arithmetic, functions, logic, the stack, words and the session
+    core         2.8         96  arithmetic, functions, logic, the stack, words and the session
     decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
     finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
     complex      1.0          7  complex numbers: parts, argument, conjugate, construction
@@ -2171,6 +2371,7 @@ user would call a feature is a module alongside it. modules shows what is plugge
     plot         1.0         25  graphs in the terminal: lines, points, steps, bars, histograms, functions; log axes, legend, SVG export
     matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
     numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
+    mathpac      1.0         25  the rest of the HP-41 Math Pac: triangle solutions, coordinate transformations, Fourier series; polar and degree conversions, number bases
     strings      1.0          7  string construction and manipulation
     registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
     dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
@@ -2182,7 +2383,7 @@ not define the same name—a clash is reported when the second one loads, with t
 and line for a word module—so a command means the same thing whatever is plugged in.
 There are three kinds of module, and from the stack they are indistinguishable.
 
-20.1  Built-in modules
+21.1  Built-in modules
 ----------------------
 
 These are compiled into the calculator from the modules/ directory of the source tree,
@@ -2192,10 +2393,10 @@ is all of them, and
 make MODULES="matrices strings"
 
 builds a smaller calculator with only those two (and the core). The command reference in
-Appendix 24 is generated per module, so it always describes the binary it was built
+Appendix 25 is generated per module, so it always describes the binary it was built
 with.
 
-20.2  Word modules
+21.2  Word modules
 ------------------
 
 A word module is a text file of definitions, and it is the way to add commands without a
@@ -2229,7 +2430,7 @@ module that uses another’s words should sort after it (or simply not depend on
 Word modules cannot redefine a built-in command. They can be shadowed by your own words,
 which is deliberate: a word you type always wins.
 
-20.3  Compiled modules
+21.3  Compiled modules
 ----------------------
 
 A compiled module is a shared object exporting one function, mm41_module(), which
@@ -2278,7 +2479,7 @@ dispatch table), and loading one renumbers execution tokens, so do not keep an @
 token on the stack across a load. The api field guards against a module built for a
 different version of the interface.
 
-20.4  Which kind to write
+21.4  Which kind to write
 -------------------------
 
 A word module for anything that can be said in words—formulas, conventions, locations, a
@@ -2289,7 +2490,7 @@ is the second, and the only difference between it and a module you write is that
 happens to be compiled in.
 
 ========================================================================================
-21  BATCH MODE AND SCRIPTING
+22  BATCH MODE AND SCRIPTING
 ========================================================================================
 
 When MM-41 is given expressions or files on the command line, or when its standard input
@@ -2338,14 +2539,14 @@ Exit status: 0 on success, 1 if any error was reported (or the status given to e
 for a usage error or a file that could not be opened.
 
 ========================================================================================
-22  CONFIGURATION AND FILES
+23  CONFIGURATION AND FILES
 ========================================================================================
 
 Everything lives in $XDG_CONFIG_HOME/mm41/, which defaults to ~/.config/mm41/:
 
   ------------------ ----------------------------------------------------------------------------------------------------------------
   config.txt         print_precision, fixed_point, number_mode, holidays, verbose_mode, tol; written at exit
-  holidays/*.txt     holiday calendars (Section 17.2); the shipped example.txt is replaced by make install, your own files are kept
+  holidays/*.txt     holiday calendars (Section 18.2); the shipped example.txt is replaced by make install, your own files are kept
   modules/*.mm       word modules, loaded at startup in name order; the shipped ones are replaced by make install
   modules/*.so       compiled modules, loaded at startup
   user_words.txt     words saved by savewords; loaded at startup
@@ -2362,7 +2563,7 @@ The configuration directory is per user; the data/ directory in the source tree 
 the defaults that make install copies there if nothing exists yet.
 
 ========================================================================================
-23  ERRORS
+24  ERRORS
 ========================================================================================
 
 Every top-level token is atomic. When a command fails, the stack is restored to its
@@ -2395,7 +2596,7 @@ In batch mode any error makes the exit status 1, so a script can be checked with
 any other command.
 
 ========================================================================================
-24  COMMAND REFERENCE
+25  COMMAND REFERENCE
 ========================================================================================
 
 Generated from the dispatch table by mm41 --commands-tex; the same information is
@@ -2404,7 +2605,7 @@ available at run time from listfcns and "name" usage. Stack pictures read deepes
 The command reference is in COMMANDS.md and at the prompt: help <name>.
 
 ========================================================================================
-25  THE STD WORD MODULE
+26  THE STD WORD MODULE
 ========================================================================================
 
 The following words are loaded from modules/std.mm in the configuration directory. The
@@ -2438,7 +2639,7 @@ help const lists them with their values, and "const" unuse frees the names.
   alexandria, duluth, durham, kranj    lat lon "zone"                                            locations for the solar functions
 
 ========================================================================================
-26  COMING FROM MM-15, MM-14, MM-11 OR MM-B1
+27  COMING FROM MM-15, MM-14, MM-11 OR MM-B1
 ========================================================================================
 
 MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1’s decimal numbers and
@@ -2452,8 +2653,9 @@ shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.
 with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the
 browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit
 (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones,
-and definitions over several lines. Every MM-15 command, word and program runs
-unchanged, with one exception noted below. What is different:
+and definitions over several lines; 2.8 the rest of the HP-41 Math Pac: triangles,
+frames, Fourier series. Every MM-15 command, word and program runs unchanged, with one
+exception noted below. What is different:
 
 -   The binary is mm41, the configuration directory ~/.config/mm41/. Copy
     user_words.txt, registers.txt and config.txt across from mm_15 if you want them.
@@ -2469,7 +2671,7 @@ unchanged, with one exception noted below. What is different:
     from.
 
 -   The std macros npv and irr (latest flow first, rate as a fraction) are replaced by
-    the finance module’s npv and irr (time order, rate in percent); see Section 18.3.
+    the finance module’s npv and irr (time order, rate in percent); see Section 19.3.
 
 MM-11 and MM-14 users: MM-15 2.0 already contained both (the same core, words, control
 flow and numerical methods), so MM-41 is the one calculator to install.
@@ -2478,7 +2680,7 @@ MM-B1 users: every MM-B1 word is here with the same name and argument order, exc
 
 -   cash flows are matrices on the stack rather than a bank filled with cf/cfn/xcf:
     -1000 cf 300 cf 5 cfn becomes [2 2 $ -1000 1 300 5], and xcf rows become an N × 2
-    matrix of amount and date (Sections 18.3 and 18.6); cfs, clrcf, xcfs and clrxcf are
+    matrix of amount and date (Sections 19.3 and 19.6); cfs, clrcf, xcfs and clrxcf are
     not needed;
 
 -   i is spelled i% and ?i is ?i%; begin is beg (begin is a control word);

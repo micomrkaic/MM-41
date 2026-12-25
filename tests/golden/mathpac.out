@@ -1,0 +1,206 @@
+  side             length   opposite        radians        degrees
+  a                2.0000   A                0.5925        33.9479
+  b                1.0000   B                0.2830        16.2136
+  c                2.7500   C                2.2661       129.8384
+  area 0.7679   perimeter 5.7500
+0.7679
+  side             length   opposite        radians        degrees
+  a              171.6300   A                0.4857        27.8270
+  b              297.3500   B                0.9420        53.9730
+  c              363.9118   C                1.7139        98.2000
+  area 25256.2094   perimeter 832.8918
+25256.2094
+  side             length   opposite        radians        degrees
+  a              140.0000   A                1.7977       103.0000
+  b               25.0000   B                0.1749        10.0202
+  c              132.2407   C                1.1690        66.9798
+  area 1610.6428   perimeter 297.2407
+1610.6428
+  side             length   opposite        radians        degrees
+  a                5.0000   A                0.5236        30.0000
+  b                8.6603   B                1.0472        60.0000
+  c               10.0000   C                1.5708        90.0000
+  area 21.6506   perimeter 23.6603
+  side             length   opposite        radians        degrees
+  a                5.0000   A                0.5236        30.0000
+  b                8.6603   B                1.0472        60.0000
+  c               10.0000   C                1.5708        90.0000
+  area 21.6506   perimeter 23.6603
+  side             length   opposite        radians        degrees
+  a                7.0000   A                0.5236        30.0000
+  b               10.0000   B                0.7956        45.5847
+  c               13.5592   C                1.8224       104.4153
+  area 33.8981   perimeter 30.5592
+  side             length   opposite        radians        degrees
+  a                7.0000   A                0.5236        30.0000
+  b               10.0000   B                2.3460       134.4153
+  c                3.7613   C                0.2720        15.5847
+  area 9.4032   perimeter 20.7613
+| 30.0000 90.0000 60.0000 |
+| 1.5708 1.5708 1.0000e-09 |
+| 3.0000 4.0000 5.0000 |
+| 0.6435 0.9273 1.5708 |
+6.0000
+| 3 4 5 |
+Error: sss: these sides close no triangle (each must be shorter than the other two together)
+Error: sss: these sides close no triangle (each must be shorter than the other two together)
+Error: sss: side a must be a positive number
+Error: sss: side a must be a positive number
+Error: sss: side c must be a positive number
+Error: sas: side a must be a positive number
+Error: sas: angle C must lie between 0 and pi (radians; 30 d>r for degrees)
+Error: sas: angle C must lie between 0 and pi (radians; 30 d>r for degrees)
+Error: asa: the two angles leave nothing for the third (together they must stay below pi)
+Error: saa: angle B must lie between 0 and pi (radians; 30 d>r for degrees)
+Error: ssa: no triangle has these parts (side a is too short to reach: it needs at least b sin A = 5)
+Error: ssa2: only one triangle has these parts (there are two when b sin A < a < b)
+Error: ssa: no triangle has these parts (side a is too short to reach: it needs at least b sin A = 9.84807753)
+Error: sss: expected a real number
+Error: triarea: needs a triangle: the 2x3 matrix that sss, sas, asa, saa and ssa give
+Error: trishow: needs a triangle: the 2x3 matrix that sss, sas, asa, saa and ssa give
+Error: triarea: needs a triangle: the 2x3 matrix that sss, sas, asa, saa and ssa give
+3.1416
+180.0000
+| 0.0000 0.5236 1.5708 3.1416 |
+| 0.0000 30.0000 90.0000 180.0000 |
+1.5708
+0.9273
+5.0000
+3.1416
+1.0000
+0.0000
+0.0000
+1.0000
+1.7321
+Error: d>r: needs a real number or a real matrix
+Error: r>d: needs a real number or a real matrix
+  no frame is set; [x0 y0] theta setframe, or [x0 y0 z0] [a b c] theta setframe3
+Error: toframe: no frame is set ([x0 y0] theta setframe, or [x0 y0 z0] [a b c] theta setframe3)
+  frame of 3 dimensions
+  origin     2.45 4 4.25
+  turned by  1.090830782 rad (62.5 degrees) about the axis 0 -0.7071067812 -0.7071067812
+| 3.5861 0.2609 0.5891 |
+| 3.9000 2.1000 7.0000 |
+| 2.9117 4.3728 5.8772 |
+| 3.5861 |
+| 0.2609 |
+| 0.5891 |
+|  3.5861  0.2609  0.5891 |
+|  0.0000  0.0000  0.0000 |
+| -0.8263 -3.9767 -2.2733 |
+| 3.9000 2.1000 7.0000 |
+| 2.4500 4.0000 4.2500 |
+| 1.0000 1.0000 1.0000 |
+Error: toframe: the frame has 3 dimensions: a point is a vector of 3 numbers, a set of points a matrix of 3 columns (this one is 1 by 2)
+Error: toframe: the frame has 3 dimensions: a point is a vector of 3 numbers, a set of points a matrix of 3 columns (this one is 1 by 4)
+Error: toframe: needs a point of the frame's 3 coordinates as a vector, or a matrix with a point in each row
+  frame of 2 dimensions
+  origin     1 2
+  turned by  1.570796327 rad (90 degrees)
+| 1 0 |
+| 1 3 |
+|  0 -1 |
+|  0  0 |
+| -2  1 |
+| 2 2 |
+| 1 2 |
+| 0 0 |
+Error: toframe: the frame has 2 dimensions: a point is a vector of 2 numbers, a set of points a matrix of 2 columns (this one is 1 by 3)
+| 5.2989 3.5946 |
+| 5.2989 3.5946 0.0000 |
+| 1 2 |
+| -1 -1 |
+| 0 1 2 |
+Error: setframe3: the axis [0 0 0] points nowhere (for a shift alone give any axis and the angle 0)
+Error: setframe3: needs the origin as a vector of three numbers: [x0 y0 z0] [a b c] theta setframe3
+Error: setframe: needs the origin as a vector of two numbers: [x0 y0] theta setframe
+Error: setframe: the angle is not a finite number
+Error: setframe: needs the origin as a vector of two numbers: [x0 y0] theta setframe
+|  4.0000     0.0000 |
+| 14.9998     1.0000 |
+|  0.0000     1.0000 |
+| -5.0000     1.0000 |
+|  0.0000     0.0000 |
+|  3.0002 1.4667e-05 |
+|  0.0000     0.0000 |
+| 4 0 |
+| 15.0331 0.0666 |
+| 1.0000 1.5708 |
+| 5.0990 2.9442 |
+| 3.0002 4.8887e-06 |
+15.0000
+14.7580
+10.0260
+| 15.0000 2.0000 -11.0000 2.0000 |
+2.0000
+2.0000
+| 6  0 |
+| 2  0 |
+| 0 -1 |
+| 0  0 |
+| 0  0 |
+3.6670
+3.6670
+|  4 0 |
+| -1 0 |
+|  0 0 |
+| 4 0 |
+|  6.0000  0.0000 |
+| -1.0000 -1.3764 |
+| -1.0000 -0.3249 |
+Error: fourier: the highest frequency must be a whole number from 0 to 2, half the 4 samples (above that the samples cannot tell frequencies apart)
+Error: fourier: the highest frequency must be a whole number from 0 to 2, half the 4 samples (above that the samples cannot tell frequencies apart)
+Error: fourier: the highest frequency must be a whole number from 0 to 2, half the 4 samples (above that the samples cannot tell frequencies apart)
+Error: fourier: a period needs at least two samples
+Error: fourier: needs the samples of one period as a vector, and the highest frequency wanted: y K fourier
+Error: fourier: needs the samples of one period as a vector, and the highest frequency wanted: y K fourier
+Error: fourier: sample 1 is not a finite number
+Error: fourpolar: needs a series: the matrix of two columns, a_k and b_k, that fourier gives
+Error: fourval: needs a series: the matrix of two columns, a_k and b_k, that fourier gives
+Error: fourval: needs a series and where to evaluate it, a number or a real matrix, in periods: C t fourval
+Error: fsample: the number of samples must be a whole number from 2 to 1000000
+Error: fsample: the number of samples must be a whole number from 2 to 1000000
+Error: fsample: dup must leave exactly one real result (t -- f(t)); it left 2 items
+Error: fsample: drop must leave exactly one real result (t -- f(t)); it left 0 items
+Error: 1e+08 is not an execution token (use @name)
+11111111
+377
+FF
+FF
+Z
+0
+-FF
+0.101
+FF.8
+0.0022002200220022002200220022002201
+38D7EA4C68000
+255.0000
+255.0000
+255.0000
+255.0000
+255.0000
+35.0000
+-255.0000
+0.6250
+255.5000
+10.0000
+5.0000
+15.0000
+123456789.0000
+FF
+Error: base>: '2' is not a digit in base 2
+Error: hex>: 'g' is not a digit in base 16
+Error: hex>: "" has no digits
+Error: base>: a blank in the middle of "1 0"
+Error: base>: '.' is not a digit in base 2
+Error: >base: the base must be a whole number from 2 to 36
+Error: >base: the base must be a whole number from 2 to 36
+Error: >base: the base must be a whole number from 2 to 36
+Error: base>: the base must be a whole number from 2 to 36
+Error: >hex: 10000000000000000 is beyond 2^53, where a real no longer holds every whole number
+Error: >hex: needs a finite number
+Error: hex>: "ffffffffffffffff" is beyond 2^53, where a real no longer holds every whole number
+Error: hex>: expected a string on the stack
+Error: >hex: expected a real number
+{}
+[exit 1]

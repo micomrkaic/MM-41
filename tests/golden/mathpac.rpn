@@ -1,0 +1,155 @@
+# the mathpac module, with the worked examples of the HP-41C Math Pac handbook
+# (00041-90083): the numbers in the comments are the handbook's
+4 setprec
+# Where a result is zero but for the last bit, the last bit differs from one
+# C library to the next (and the browser build has its own): `tidy` rounds
+# it away, so that this file prints the same everywhere.
+: tidy 1000 + 1000 - ;
+# --- triangle solutions (handbook p. 46)
+# SSS, sides 2, 1, 2.75: angles 129.8384 33.9479 16.2136 degrees, area 0.7679
+2 1 2.75 sss trishow triarea .
+# SAS, 171.63, 98 deg 12 min, 297.35: third side 363.9118, angles 27.8270 53.9730, area 25256.2094
+171.63 98.12 hr d>r 297.35 sas trishow triarea .
+# SSA, airspeed 140, wind 25, 103 degrees: ground speed 132.2407, angles 66.9798 10.0202, area 1610.6428
+140 25 103 d>r ssa trishow triarea .
+# the other two cases, checked against the first
+30 d>r 10 60 d>r asa trishow drop
+5 60 d>r 30 d>r saa trishow drop
+# two triangles with the same parts
+7 10 30 d>r ssa trishow drop
+7 10 30 d>r ssa2 trishow drop
+# a right triangle from ssa: one solution only
+5 10 30 d>r ssa 1 getrow r>d pm clst
+5 10 30 d>r ssa2
+clst
+# a needle: the half-angle formulas keep the small angle
+1 1 1e-9 sss 1 getrow pm clst
+# the triangle is a matrix like any other
+3 4 5 sss pm dup triarea . 0 getrow pm clst
+# what is no triangle
+1 2 3 sss
+1 2 4 sss
+0 1 1 sss
+-1 1 1 sss
+1 2 nan sss
+3 4 sas
+1 0 1 sas
+1 4 1 sas
+2 1 2 asa
+1 5 3 saa
+1 10 30 d>r ssa
+10 5 100 d>r ssa2
+5 10 100 d>r ssa
+"a" 1 1 sss
+[1 2] triarea
+[1 2 3; 4 5 6; 7 8 9] trishow
+5 triarea
+clst
+# --- degrees and radians, polar and rectangular
+180 d>r . pi r>d . [0 30 90 180] d>r pm r>d pm clst
+90d d>r .
+3 4 r>p . .
+-1 0 r>p . .
+0 0 r>p . .
+2 30 d>r p>r . .
+"x" d>r
+(1,2) r>d
+clst
+# --- coordinate transformations (handbook p. 52)
+frame
+[1 1] toframe
+clst
+# three dimensions: origin (2.45, 4, 4.25), axis (0, -1, -1), 62.5 degrees
+# (3.9, 2.1, 7.0) becomes (3.5861, 0.2609, 0.5891); (1, 1, 1) of the frame is (2.9117, 4.3728, 5.8772)
+[2.45 4 4.25] [0 -1 -1] 62.5 d>r setframe3
+frame
+[3.9 2.1 7] toframe pm fromframe pm clst
+[1 1 1] fromframe pm clst
+[3.9; 2.1; 7] toframe pm clst
+[3.9 2.1 7; 2.45 4 4.25; 1 1 1] toframe pm fromframe tidy pm clst
+[1 2] toframe
+[1 2 3 4] toframe
+5 toframe
+clst
+# two dimensions: the frame sits at (1, 2), turned a quarter turn
+[1 2] 90 d>r setframe
+frame
+[1 3] toframe tidy pm clst
+[1 0] fromframe tidy pm clst
+[2 2; 1 2; 0 0] toframe tidy pm fromframe tidy pm clst
+[1 2 3] toframe
+clst
+# the plane is space turned about z
+[1 2] 0.3 setframe [5 7] toframe pm clst
+[1 2 0] [0 0 1] 0.3 setframe3 [5 7 0] toframe pm clst
+# a shift alone, a turn alone
+[10 20] 0 setframe [11 22] toframe pm clst
+[0 0] pi setframe [1 1] toframe tidy pm clst
+[1 1 1] [0 0 0] 0 setframe3 [1 2 3] toframe pm clst
+# what is no frame
+[0 0 0] [0 0 0] 1 setframe3
+[0 0] [0 0 1] 1 setframe3
+[0 0 0] 1 setframe
+[0 0] nan setframe
+1 2 setframe
+clst
+# --- Fourier series (handbook p. 34)
+# twelve samples of one period; the handbook counts them from 1, so its
+# twelfth is the one at t = 0 here. Coefficients: a 4 14.9998 0 -5 0 3.0002 0, b 0 1 1 1 0 0 0
+[15 14.758 17.732 2 -12 -7.758 -11 -9.026 -12 2 14.268 10.026] 6 fourier "C" sto
+"C" rcl tidy pm clst
+# in polar form (the phase of a vanishing term means nothing: frequencies 4 and 6 are left out)
+"C" rcl fourpolar dup 0 getrow pm drop dup 1 getrow pm drop dup 2 getrow pm drop dup 3 getrow pm drop 5 getrow pm clst
+# with every frequency the series passes through the samples
+"C" rcl 0 fourval . "C" rcl 1 12 / fourval . "C" rcl 11 12 / fourval .
+"C" rcl [0 0.25 0.5 0.75] fourval pm clst
+# and repeats
+"C" rcl 3.25 fourval . "C" rcl -0.75 fourval .
+# a word sampled: 3 + 2 cos(2 pi t) - sin(4 pi t)
+: wave dup 2 pi * * cos 2 * swap 4 pi * * sin - 3 + ;
+@wave 16 fsample 4 fourier tidy pm clst
+@wave 16 fsample 2 fourier 0.1 fourval . 0.1 wave .
+# a column of samples, the mean alone, an odd count
+[1; 2; 3; 2] 2 fourier tidy pm clst
+[1 2 3 2] 0 fourier pm clst
+[1 2 3 4 5] 2 fourier pm clst
+# what is no series
+[1 2 3 4] 3 fourier
+[1 2 3 4] -1 fourier
+[1 2 3 4] 1.5 fourier
+[1] 0 fourier
+[1 2; 3 4] 1 fourier
+5 1 fourier
+[1 2 3 4] 0 1 nan set_aij 1 fourier
+[1 2 3] fourpolar
+[1 2 3] 0.5 fourval
+[1 2; 3 4] "t" fourval
+@wave 1 fsample
+@wave 4.5 fsample
+@dup 4 fsample
+@drop 4 fsample
+99999999 4 fsample
+clst
+# --- number bases
+255 2 >base . 255 8 >base . 255 16 >base . 255 >hex . 35 36 >base . 0 2 >base .
+-255 >hex . 0.625 2 >base . 255.5 >hex . 0.1 3 >base . 1e15 >hex .
+"11111111" 2 base> . "377" 8 base> . "ff" hex> . "FF" hex> . "0xff" hex> . "Z" 36 base> .
+"-ff" hex> . "0.101" 2 base> . "ff.8" hex> . " 1010 " 2 base> . "0b101" 2 base> . "0o17" 8 base> .
+# round trips, and a decimal as the number
+123456789 7 >base 7 base> . 255d >hex .
+# what is no number in that base
+"12" 2 base>
+"fg" hex>
+"" hex>
+"1 0" 2 base>
+"1.0.1" 2 base>
+255 1 >base
+255 37 >base
+255 2.5 >base
+"11" 2.5 base>
+1e16 >hex
+nan >hex
+"ffffffffffffffff" hex>
+255 hex>
+"ff" >hex
+clst

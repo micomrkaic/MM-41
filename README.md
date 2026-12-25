@@ -35,7 +35,7 @@ MM-41>> 2 setprec clrtvm 360 n 0.5 i% 300000 pv 0 fv ?pmt
 [5] 𝔻 : -1798.65
 MM-41>> modules
 module       version  words  summary
-core         2.7         96  arithmetic, functions, logic, the stack, words and the session
+core         2.8         96  arithmetic, functions, logic, the stack, words and the session
 decimal      1.0          7  decimal numbers for money: number mode, conversions, rounding
 finance      1.2         54  time value of money (level or growing payments), cash flows, depreciation, bonds, day counts, gross and net pay
 complex      1.0          7  complex numbers: parts, argument, conjugate, construction
@@ -48,6 +48,7 @@ income       1.1         38  income distributions (Dagum, Singh-Maddala, Pareto,
 plot         1.0         25  graphs in the terminal: lines, points, steps, bars, histograms, functions; log axes, legend, SVG export
 matrices     1.1         43  linear algebra, matrix construction and reduction, polynomials, reading tables from files
 numerics     1.0         12  integration, roots, minima, derivatives and sums over any word
+mathpac      1.0         25  the rest of the HP-41 Math Pac: triangle solutions, coordinate transformations, Fourier series; polar and degree conversions, number bases
 strings      1.0          7  string construction and manipulation
 registers    1.2         11  1000 numbered registers and any number of named ones, of any type; a table view, editing in your editor
 dates        1.3         33  calendar arithmetic, time in H.MMSS, workdays and holidays, time zones, sunrise and sunset
@@ -141,6 +142,13 @@ loads. `"name" usage` tells you which module a command comes from.
   standard errors, t/chi-square/F/binomial/Poisson distributions; random
   draws, bootstrap `resample`, and `n @word sims` Monte Carlo with `mcstats`.
 - **Differential equations**: `y0 t0 t1 n @f odeint` (RKF45), scalar or system.
+- **The rest of the HP-41 Math Pac** (`mathpac`): triangle solutions (`3 4 5
+  sss`, `sas asa saa ssa ssa2`, `trishow`, `triarea`), coordinate
+  transformations (`[1 2] theta setframe`, `toframe`, `fromframe`,
+  `setframe3` in space, `r>p`, `p>r`), Fourier series from samples (`v k
+  fourier`, `fourpolar`, `fourval`, `@f n fsample`), number bases (`>base`,
+  `base>`, `>hex`, `hex>`), and `d>r`, `r>d` for degrees. The handbook's
+  worked examples are the tests.
 - **Survival analysis**: select a lifetime law once (`"makeham" [a b c] setlaw`;
   exponential, Weibull, Gompertz, Gompertz-Makeham, Siler, log-logistic,
   lognormal, gamma), then `t surv haz cumhaz`, `t elife`, `lifemean lifemed
@@ -184,7 +192,7 @@ loads. `"name" usage` tells you which module a command comes from.
 
 ## Learning it
 
-`tutor` at the prompt opens a fifteen-chapter tour you type along with, in
+`tutor` at the prompt opens a sixteen-chapter tour you type along with, in
 the manner of vimtutor: a passage, a line to type, and the tutor moves on
 when your stack shows what the lesson expects. `examples 7` (or `examples
 finance`) prints a chapter as a cookbook with every result; `help <name>`
