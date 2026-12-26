@@ -596,7 +596,7 @@ static const Op table[] = {
   { "scatter", 2, op_scatter, "Plot", "x y --",   "draw y against x as points", "[1 2 3 4 5] [2.1 3.9 6.2 7.8 10.1] scatter" },
   { "steps",   2, op_steps,   "Plot", "x y --",   "draw y against x as a step function (a Kaplan-Meier curve, a cumulative count)", "[0 2 3 5 8] [1 0.833 0.667 0.444 0.222] steps" },
   { "bars",    2, op_bars,    "Plot", "x h --",   "draw bars of height h at x", "[1 2 3 4] [3 7 5 2] bars" },
-  { "hplot",   2, op_hplot,   "Plot", "v k --",   "histogram of the data in v with k equal bins", "1000 normrnd 20 hplot" },
+  { "hplot",   2, op_hplot,   "Plot", "v k --",   "histogram of the data in v with k equal bins", "1000 0 1 normrnd 20 hplot" },
   { "mplot",   1, op_mplot,   "Plot", "M --",     "draw every column of M after the first against the first (odeint output, lorenzm, lifetab ...)", ": f swap drop chs ; 1 0 5 50 @f odeint mplot" },
   { "fplot",   3, op_fplot,   "Plot", "a b xt --", "draw the word (x -- y) over [a, b], one point per pixel column; points where it fails are left out", "0 10 @sin fplot" },
   { "hold",    0, op_hold,    "Plot", "--",       "the following plots add to the figure instead of replacing it", "hold" },

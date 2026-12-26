@@ -159,7 +159,9 @@ test: asan examples/modules/hello/hello.so
 	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_golden.sh bin/asan/mm41
 	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_scripts.sh bin/asan/mm41
 	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_edit.sh bin/asan/mm41
+	@ASAN_OPTIONS=detect_leaks=0 sh tests/run_session.sh bin/asan/mm41
 	@ASAN_OPTIONS=detect_leaks=0 ./bin/asan/mm41 --tutor-check >/dev/null 2>&1 && echo "tutor: every lesson holds" || { ./bin/asan/mm41 --tutor-check 2>&1 | grep -E '^(chapter|tutor:)'; exit 1; }
+	@ASAN_OPTIONS=detect_leaks=0 ./bin/asan/mm41 --audit-pictures >/dev/null 2>&1 && echo "pictures: every stack picture that can be checked holds" || { ASAN_OPTIONS=detect_leaks=0 ./bin/asan/mm41 --audit-pictures 2>&1 >/dev/null | grep -E '^pictures?:'; exit 1; }
 
 golden: all examples/modules/hello/hello.so
 	@sh tests/run_golden.sh $(TARGET)

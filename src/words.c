@@ -18,6 +18,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 #include "errors.h"
+#include "labels.h"
 #include <dirent.h>
 #include <unistd.h>
 #include <ctype.h>
@@ -453,6 +454,7 @@ int exec_word(Stack *stack, user_word *w) {
       pc = in->target;
       break;
     case W_BRANCH0: {
+      labels_clear();                              /* it takes the flag: what was named has moved */
       stack_coerce_real(stack, 0);
       if (stack->top < 0 || stack->items[stack->top].type != TYPE_REAL) {
         mm_error("%s: conditional needs a real flag on the stack", w->name);
@@ -463,6 +465,7 @@ int exec_word(Stack *stack, user_word *w) {
       break;
     }
     case W_DO: {
+      labels_clear();
       stack_coerce_real(stack, 0); stack_coerce_real(stack, 1);
       if (stack->top < 1 || stack->items[stack->top].type != TYPE_REAL ||
           stack->items[stack->top - 1].type != TYPE_REAL) {
@@ -480,6 +483,7 @@ int exec_word(Stack *stack, user_word *w) {
       if (lp[nl - 1].index < lp[nl - 1].limit) pc = in->target; else { nl--; pc++; }
       break;
     case W_PLOOP: {
+      labels_clear();
       stack_coerce_real(stack, 0);
       if (stack->top < 0 || stack->items[stack->top].type != TYPE_REAL) {
         mm_error("%s: +loop needs a real increment", w->name);
@@ -491,8 +495,8 @@ int exec_word(Stack *stack, user_word *w) {
       if (again) pc = in->target; else { nl--; pc++; }
       break;
     }
-    case W_I: push_real(stack, lp[nl - 1].index); pc++; break;
-    case W_J: push_real(stack, lp[nl - 2].index); pc++; break;
+    case W_I: labels_clear(); push_real(stack, lp[nl - 1].index); pc++; break;
+    case W_J: labels_clear(); push_real(stack, lp[nl - 2].index); pc++; break;
     }
   }
   word_depth--;

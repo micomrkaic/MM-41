@@ -19,6 +19,7 @@
 #include "errors.h"
 #include "globals.h"
 #include "skins.h"
+#include "labels.h"
 #include "tutor.h"
 #include "decimal.h"
 
@@ -122,6 +123,7 @@ void save_config(const char* filename) {
   if (holiday_calendar[0]) fprintf(f, "holidays = %s\n", holiday_calendar);
   if (tax_setting[0]) fprintf(f, "tax = %s\n", tax_setting);
   if (skin != SKIN_PLAIN) fprintf(f, "skin = %s\n", skin_name(skin));
+  if (!labels_on) fprintf(f, "labels = off\n");
   if (tutor_progress[0]) fprintf(f, "tutor = %s\n", tutor_progress);
 
   fclose(f);
@@ -172,6 +174,8 @@ int load_config(const char* filename) {
       snprintf(tax_setting, sizeof tax_setting, "%s", value);
     } else if (strcmp(key, "tutor") == 0) {
       snprintf(tutor_progress, sizeof tutor_progress, "%s", value);
+    } else if (strcmp(key, "labels") == 0) {
+      labels_on = strcmp(value, "off") != 0 && strcmp(value, "0") != 0;
     } else if (strcmp(key, "skin") == 0) {
       int k = skin_from_name(value);
       if (k >= 0) skin = k;

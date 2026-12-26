@@ -13,11 +13,13 @@
 #include "ops.h"            // for ops, find_op
 #include "module.h"         // for module_of
 #include "words.h"          // for find_word
+#include "xt.h"             // for xt_of
 #include "globals.h"        // for skip_stack_printing
 #include "help.h"           // for HelpEntry, help_menu, list_all_functions
 #include "stack.h"          // for (anonymous struct)::(anonymous), TYPE_STRING
 #include "eval_fun.h"       // for evaluate_line (running examples)
 #include "print_fun.h"      // for print_stack
+#include "labels.h"         // for stack_picture
 #include <strings.h>        // for strcasecmp
 
 static void describe_op(int idx);
@@ -41,6 +43,7 @@ void help_menu(void) {
   printf("    dup drop swap over nip tuck  n pick  n roll  depth  clst  ps  print  pm\n");
   printf("    view  (a matrix as a numbered table, paged)  view regs     edit  (in $EDITOR)  edit new|regs|words|<name>\n");
   printf("    n setprec  sfs  skin plain|hp41|hp12c|hp48|hp48px (draw the stack as that calculator's display)\n");
+  printf("    labels   results by name in the listing after a line (x y ttest2 shows tstat: df: p:); on to start, labels toggles\n");
   printf("    manual  manual <chapter>  manual <word>     the user manual in the pager (n next match, q back)\n");
   printf("    tutor  (a tour you type along with; tutor <n>, tutor list)   examples <n>  (a chapter as a cookbook)\n");
   printf("    x .  (print plainly, for scripts)   n exit   \"NAME\" env     mm41 script args...   mm41 -p -e \"...\"\n");
@@ -428,7 +431,9 @@ static bool example_is_safe(const Op *op, const Module *m) {
                                  "view", "viewregs", "viewgroup", "clreg", "edit", "editnew", "editwords", "editword", "editregs",
                                  "usehol", "sethol", "clrhol", "load", "use", "unuse",
                                  "setframe", "setframe3", "toframe", "fromframe", "frame",    /* would replace the frame in use */
-                                 "setwsize" };
+                                 "setwsize",
+                                 "psvg", "ptxt", "readmat", "readvec", "readcol",             /* a file that may not be there, or would be written */
+                                 "hol" };                                                     /* the calendar, if one is installed */
   for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
   for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;
   if (m && strcmp(m->name, "programs") == 0) return false;
@@ -453,6 +458,99 @@ static void run_example(const Op *op) {
     else { printf("    which leaves:"); print_stack(&scratch, NULL); }
   }
   free_stack(&scratch);
+}
+
+/* The audit runs in a process of its own, so an example may change the
+   session as it likes; what it may not do is reach outside it (a file, the
+   editor, the pager, another module) or need a word nobody defined. */
+static bool audit_can_run(const Op *op, const Module *m) {
+  static const char *cats[] = { "Session", "Words", "Modules" };
+  static const char *names[] = { "eval", "exec", "run", "batch", "savestack", "loadstack", "saveregs", "loadregs",
+                                 "view", "viewregs", "viewgroup", "edit", "editnew", "editwords", "editword", "editregs",
+                                 "load", "use", "unuse", "usehol", "taxfile",
+                                 "psvg", "ptxt", "readmat", "readvec", "readcol", "skin", "labels",
+                                 "hol" };                                      /* the calendar, if one is installed */
+  for (size_t i = 0; i < sizeof cats / sizeof cats[0]; i++) if (strcmp(op->cat, cats[i]) == 0) return false;
+  for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(op->name, names[i]) == 0) return false;
+  if (m && strcmp(m->name, "programs") == 0) return false;
+  if (!op->example || !op->example[0]) return false;
+  if (!strncmp(op->example, ": ", 2)) return false;          /* two lines written as one: a word, then its use */
+  for (const char *q = strchr(op->example, '@'); q; q = strchr(q + 1, '@')) {
+    char word[MAX_WORD_NAME + 1];
+    size_t n = 0;
+    for (const char *c = q + 1; *c && *c != ' ' && n + 1 < sizeof word; c++) word[n++] = *c;
+    word[n] = '\0';
+    if (xt_of(word) < 0) return false;                       /* @f: a word the reader is to write */
+  }
+  return true;
+}
+
+/* --audit-pictures: is every stack picture true? The picture of a command
+   is what help prints, and what the listing takes the names of results
+   from (labels.h), so it should say what the command does. Each example
+   that can be run is run on a scratch stack, the command itself last and
+   apart: the stack must grow by the items the picture has on the right
+   less those on the left. Returns the number of pictures that are wrong. */
+int help_audit_pictures(void) {
+  int checked = 0, wrong = 0, unrun = 0, open_pictures = 0, failed = 0;
+  bool quiet_was = errors_quiet;
+  for (int idx = 0; idx < n_ops; idx++) {
+    const Op *op = &ops[idx];
+    const Module *m = module_of(idx);
+    char in[PICTURE_MAX][PICTURE_NAME], out[PICTURE_MAX][PICTURE_NAME];
+    int n_in, n_out;
+    bool open;
+    if (!stack_picture(op->effect, in, &n_in, out, &n_out, &open)) {
+      fprintf(stderr, "picture: %s has none (\"%s\")\n", op->name, op->effect ? op->effect : "");
+      wrong++;
+      continue;
+    }
+    if (open) { open_pictures++; continue; }
+    /* the example up to the command, and the command: its last appearance
+       as a word of the example, outside any string */
+    const char *ex = op->example ? op->example : "";
+    size_t ln = strlen(op->name);
+    const char *at = NULL;
+    bool in_string = false;
+    for (const char *q = ex; *q; q++) {
+      if (*q == '"') in_string = !in_string;
+      if (in_string) continue;
+      if ((q == ex || q[-1] == ' ') && strncmp(q, op->name, ln) == 0 && (q[ln] == ' ' || q[ln] == '\0')) at = q;
+    }
+    if (!at || !audit_can_run(op, m)) {
+      if (getenv("MM41_AUDIT_LIST")) fprintf(stderr, "unchecked: %-12s [%s] %s\n", op->name, op->cat, ex);
+      unrun++; continue;
+    }
+    char before[512];
+    snprintf(before, sizeof before, "%.*s", (int)(at - ex), ex);
+    char name[128];
+    snprintf(name, sizeof name, "%s", op->name);
+    Stack scratch;
+    init_stack(&scratch);
+    long errs = error_count;
+    errors_quiet = true;
+    evaluate_line(&scratch, before);
+    int depth = scratch.top + 1;
+    if (error_count == errs) evaluate_line(&scratch, name);
+    errors_quiet = quiet_was;
+    if (error_count != errs) {
+      fprintf(stderr, "picture: %s: its example does not run (%s)\n", op->name, op->example);
+      failed++;
+    } else {
+      checked++;
+      int grew = scratch.top + 1 - depth;
+      if (depth < n_in || grew != n_out - n_in) {
+        fprintf(stderr, "picture: %s says \"%s\" (%d in, %d out), but \"%s\" took the stack from %d to %d item%s\n",
+                op->name, op->effect, n_in, n_out, op->example, depth, scratch.top + 1, scratch.top == 0 ? "" : "s");
+        wrong++;
+      }
+    }
+    free_stack(&scratch);
+  }
+  fflush(stdout);
+  fprintf(stderr, "pictures: %d checked, %d wrong, %d with an example that does not run; not checked: %d that reach outside the session or need a word of yours, %d of open size\n",
+          checked, wrong, failed, unrun, open_pictures);
+  return wrong + failed;
 }
 
 static void describe_op(int idx) {
@@ -689,7 +787,7 @@ static const Topic topics[] = {
     "  X y ols -- beta        multiple regression on the columns of X, intercept added\n"
     "  X y olstab -- M r2     coefficient, standard error, t, p per row, and R^2\n"
     "  x y n polyfit          the least-squares polynomial of degree n, coefficients as pval and roots take them\n"
-    "Tests leave the statistic, its degrees of freedom and the two-sided p, the p on top:\n"
+    "Tests leave the statistic, its degrees of freedom and the two-sided p, the p on top (the listing names them):\n"
     "  v mu ttest   x y ttest2 (Welch)   x y ttest2eq (pooled variance)   x y ttestpair      -- t df p\n"
     "  M chi2test (a table of counts)    obs expected chi2gof                                -- chi2 df p\n"
     "  y g anova -- F df1 df2 p   (g says which group each value is in);  y g anovatab prints the table\n"

@@ -26,6 +26,7 @@
 #include <string.h>
 #include "ops.h"
 #include "skins.h"
+#include "labels.h"
 #include "manual.h"
 #include "tutor.h"
 #include "viewedit.h"
@@ -314,6 +315,14 @@ static int op_print(Stack *stack) { (void)stack; (void)(print_top_scalar(stack))
 static int op_ps(Stack *stack) { (void)stack; (void)(print_stack(stack, NULL)); return 0; }
 static int op_setprec(Stack *stack) { (void)stack; (void)(set_print_precision(stack)); return 0; }
 static int op_sfs(Stack *stack) { (void)stack; (void)(swap_fixed_scientific()); return 0; }
+static int op_labels(Stack *stack) {
+  (void)stack;
+  labels_on = !labels_on;
+  printf(labels_on ? "Results are shown by name in the stack listing (labels turns it off).\n"
+                   : "Results are shown without their names (labels turns them on).\n");
+  skip_stack_printing = true;
+  return 0;
+}
 static int op_listwords(Stack *stack) { (void)stack; (void)(list_words()); return 0; }
 static int op_listmacros(Stack *stack) { (void)stack; (void)(list_macros()); return 0; }
 static int op_loadwords(Stack *stack) { (void)stack; (void)(load_words_from_file()); return 0; }
@@ -419,6 +428,7 @@ static const Op core_table[] = {
   { "ps", 0, op_ps, "Display", "--", "print the whole stack", "ps" },
   { "setprec", 1, op_setprec, "Display", "n --", "digits after the decimal point (fixed) or significant digits (scientific), 0-20", "10 setprec" },
   { "sfs", 0, op_sfs, "Display", "--", "toggle between fixed-point and scientific display", "sfs" },
+  { "labels", 0, op_labels, "Display", "--", "toggle the names beside results in the stack listing: after a command that leaves several things (x y ttest2 leaves tstat df p) the listing at the prompt shows which is which, until the next line; remembered in config.txt", "labels" },
   { "skin", 1, op_skin, "Display", "\"name\" --", "draw the stack like a classic calculator: plain (MM-41's own listing), hp41 (twelve-character LCD with annunciators), hp12c (seven-segment display), hp48 (the 48's screen), hp48px (the same as a dot matrix); only the stack listing changes; remembered in config.txt (at the prompt: skin hp41)", "\"plain\" skin" },
   /* ---- Words ---- */
   { "listwords", 0, op_listwords, "Words", "--", "list the user-defined words", "listwords" },
@@ -467,7 +477,13 @@ int call_op(Stack *stack, int idx) {
   if (stack->top + 1 < op->nargs)
     return mm_error("%s: needs %d item%s on the stack (%s)", op->name, op->nargs,
                     op->nargs == 1 ? "" : "s", op->effect);
-  return op->fn(stack);
+  /* what it left may be named in the listing that follows (labels.h) */
+  const Op *table = ops;
+  long errors_before = error_count;
+  int rc = op->fn(stack);
+  if (ops != table) labels_reset();                /* the command changed the command table itself */
+  else if (error_count == errors_before) labels_note(idx, stack);
+  return rc;
 }
 
 /* Listings are grouped by module, then by the category each command declares. */

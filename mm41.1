@@ -1,4 +1,4 @@
-.TH MM41 1 "December 2026" "MM-41 2.9" "User Commands"
+.TH MM41 1 "December 2026" "MM-41 2.10" "User Commands"
 .SH NAME
 mm41 \- programmable RPN calculator for real, complex and decimal scalars, strings and matrices
 .SH SYNOPSIS
@@ -191,6 +191,18 @@ draws the stack listing as that calculator's display would have: a
 twelve-character LCD with annunciators, a seven-segment display, the 48's
 screen (hp48px: as a dot matrix in block pixels). Only the listing changes; the setting
 is saved in config.txt.
+.PP
+After a command that leaves several results, the listing at the prompt
+names them: after
+.B "x y ttest2"
+it shows tstat:, df: and p: beside the three numbers. The names come from
+the command's stack picture and belong to the display, not to the values;
+they are shown for that one listing, and only for the last command of the
+line. Scripts and
+.B \-f
+print the stack bare.
+.B labels
+turns the names off and on; the setting is saved in config.txt.
 TAB after one of them completes the name, and after
 .B help
 also module, topic and category names. The
@@ -444,7 +456,9 @@ shows them.
 .I n
 prints a chapter as a cookbook, every line with its result;
 .B mm41 --tutor-check
-verifies the whole book against the program.
+verifies the whole book against the program, and
+.B mm41 --audit-pictures
+every command's example against its stack picture.
 .SS Numerical methods
 A function is any word or command mapping x on the stack to f(x), usually a
 word of your own defined on a line of its own:

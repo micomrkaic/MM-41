@@ -32,6 +32,7 @@
 #include "ops.h"
 #include "stack.h"
 #include "words.h"
+#include "labels.h"
 #include <ctype.h>
 #include <gsl/gsl_complex.h>
 #include <gsl/gsl_complex_math.h>
@@ -159,15 +160,29 @@ void skin_frame41(const char *text, const char *ann) {
   printf("      └%.*s┘\n", (LCD41 + 2) * 3, bar);
 }
 
+/* A result by name, the way a 41 showed one: the name and an equals sign in
+   front of the number, in capitals (AREA=6.0000). When that does not fit
+   the display, the number alone. */
+static void named_41(const char *name, char *text, size_t cap, size_t fit) {
+  if (!name) return;
+  size_t ln = strlen(name), lt = strlen(text);
+  if (ln + 1 + lt > fit || ln + 1 + lt + 1 > cap) return;
+  memmove(text + ln + 1, text, lt + 1);
+  for (size_t i = 0; i < ln; i++) text[i] = (char)toupper((unsigned char)name[i]);
+  text[ln] = '=';
+}
+
 static void print_hp41(const Stack *s) {
-  char text[64], label[8], ann[LCD41 + 1];
+  char text[96], label[8], ann[LCD41 + 1];
   for (int i = 0; i < s->top; i++) {               /* the deeper levels, one line each */
     level_label(s->top - i, label, sizeof label);
     level_text_41(&s->items[i], text, sizeof text);
+    named_41(label_of(s, i), text, sizeof text, 40);
     printf("%4s    %s\n", label, text);
   }
   const stack_element *x = &s->items[s->top];
   level_text_41(x, text, sizeof text);
+  named_41(label_of(s, s->top), text, sizeof text, LCD41);
   /* annunciators: BAT USER G RAD SHIFT 0 1 2 3 4 PRGM ALPHA -- the ones that mean something here */
   snprintf(ann, sizeof ann, "%s%s%s%*s", word_count > 0 ? "USER " : "     ", "RAD ", decimal_mode ? "0 " : "  ",
            LCD41 - 11, x->type == TYPE_STRING ? "ALPHA" : "");
@@ -486,6 +501,13 @@ static void print_hp48(const Stack *s, int pixels) {   /* s NULL: an empty stack
     char label[16]; snprintf(label, sizeof label, "%d:", level);
     int room = HP48_COLS - (int)strlen(label);
     if (room < 1) room = 1;
+    const char *name = label_of(s, i);               /* a result by name, as the 48 showed a tagged object */
+    if (name && (int)(strlen(name) + 2 + strlen(text)) < room) {       /* room is far below sizeof text */
+      size_t ln = strlen(name), lt = strlen(text);
+      memmove(text + ln + 2, text, lt + 1);
+      memcpy(text, name, ln);
+      text[ln] = ':'; text[ln + 1] = ' ';
+    }
     if ((int)strlen(text) > room) text[room] = '\0';         /* clipped on the right, as the 48 did */
     if (room > HP48_COLS) room = HP48_COLS;
     snprintf(line, sizeof line, "%s%*.*s", label, room, room, text);

@@ -70,6 +70,9 @@ chapter, `manual npv` at the first mention (`n` next, `q` back).
 larger than the screen) and `edit` opens it in your own editor as a text
 table; `view regs`, `edit regs`, `edit words` and `edit <name>` do the same
 for the registers and the words.
+After a command that leaves several results the listing names them (`tstat:`,
+`df:`, `p:` after `ttest2`), for that one listing and at the prompt only;
+`labels` turns it off.
 `skin hp41`, `skin hp12c` or `skin hp48` draws the stack as that calculator's
 display would have (twelve-character LCD with annunciators, seven-segment,
 the 48's screen; `skin hp48px` the 48 as a dot matrix); `skin plain` is

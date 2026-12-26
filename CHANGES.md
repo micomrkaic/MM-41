@@ -1,5 +1,45 @@
 # MM-41 changes
 
+## MM-41 2.10
+
+- **Results by name.** After a command that leaves several things on the
+  stack, the listing at the prompt says which is which:
+
+      MM-41>> [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+      [0] ℝ tstat: -3.425572
+      [1] ℝ df: 6.983423
+      [2] ℝ p: 0.011092
+
+  The names are the right-hand side of the command's stack picture. They
+  belong to the display, not to the values, as on the HP-41, where a label
+  was text in ALPHA over a bare number in X: nothing is attached to a
+  stack item, nothing goes into a register or a file with it, and there is
+  no second stack to keep in step. One small record holds the names of
+  what the last command left; every token clears it before it runs.
+- So the names are those of the last command of the line, they are shown
+  for that one listing, and the next line takes them away. What a command
+  hands back as it got it (`swap`, the matrix under `dim`'s rows and cols)
+  is not named, nor is a single result. A word of yours shows the names of
+  the command it ends with. Named now: the tests, `logrank`, the fits that
+  leave a likelihood, `eig`, `svd`, `dim`, `split_c`, `r>p`, `p>r`,
+  `gcdest`, `gcpoint`, `edmy`, `olstab`.
+- Prompt only. Scripts, `-f`, `-e` and `ps` print the stack as before.
+  `labels` turns the names off and on again (kept in `config.txt`). The
+  `hp41` skin shows a named result the 41's way, `P=0.011092`; the `hp48`
+  skins the 48's, `p: .011092`.
+- **`mm41 --audit-pictures`**, run by `make test`: every command's example
+  is executed on a scratch stack and the stack must grow by what the
+  command's picture says. 439 of the 496 commands can be checked this way
+  (the rest reach outside the session or need a word of the reader's), and
+  all 439 pictures hold. The audit found two faults of another kind: the
+  example of `hplot` did not run (`1000 normrnd`, which lacked the mean and
+  the deviation), and `help ptxt` ran its example and so wrote a file
+  `fig.txt` into the current directory. Both are fixed; `help` no longer
+  runs an example that reads or writes a file.
+- For the tests, `mm41 --session` runs the prompt's own code over standard
+  input, and `tests/run_session.sh` compares what a person would see with
+  a recorded session.
+
 ## MM-41 2.9
 
 Four things the HP-41's pacs had and MM-41 did not.

@@ -24,7 +24,7 @@ before the previous line; `q` quits.
 
 `dup drop swap over nip tuck` · `n pick` (copy depth n) · `n roll` (move depth
 n to top; `1 roll` = swap, `2 roll` = rot) · `depth` · `clst` · `print ps pm` ·
-`setprec` · `sfs` (fixed ↔ scientific) · `skin plain|hp41|hp12c|hp48|hp48px` (draw the stack as that calculator's display; saved in config) · `savestack loadstack`
+`setprec` · `sfs` (fixed ↔ scientific) · `labels` (results by name in the listing after a line: `x y ttest2` shows `tstat:` `df:` `p:`; prompt only, one listing; on by default) · `skin plain|hp41|hp12c|hp48|hp48px` (draw the stack as that calculator's display; saved in config) · `savestack loadstack`
 
 ## Arithmetic and functions
 
@@ -248,7 +248,7 @@ script from stdin; `n exit` sets the status; `"NAME" env`. Exit status 0 / 1 (an
 `ok` when the stack matches; `skip back again retry`, `q` leaves, progress kept
 in config.txt); `tutor 7`, `tutor finance`, `tutor list`, `tutor reset`.
 `examples 7` prints a chapter as a cookbook with every result, `examples all`
-the book. `mm41 --tutor-check` verifies every line of it.
+the book. `mm41 --tutor-check` verifies every line of it, and `mm41 --audit-pictures` every command's stack picture against its example.
 
 ## Numerical methods
 

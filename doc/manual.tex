@@ -57,7 +57,7 @@
 \fancyfoot[C]{\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
-\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.9}
+\title{\sffamily\Huge MM-41\\[0.3em]\Large A modular programmable RPN calculator for real, complex and decimal\\scalars, strings and matrices\\[1em]\large User Manual, version 2.10}
 \author{Mico Mrkaic}
 \date{November 2026}
 
@@ -317,6 +317,32 @@ sfs 1 3 /             \ 0.3333333333  (6 significant digits would be 0.333333)
 sfs                   \ back to fixed point
 \end{rpn}
 Both settings are saved in \code{config.txt} when you quit.
+
+\subsection{Results by name}
+\label{sec:labels}
+
+A command that leaves several things on the stack leaves them in an order one has to know. The listing that follows the line says which is which:
+\begin{rpn}
+MM-41>> [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+
+[0] ℝ tstat: -3.425572
+[1] ℝ df: 6.983423
+[2] ℝ p: 0.011092
+MM-41>> 3 4 r>p
+
+[0] ℝ : -3.425572
+[1] ℝ : 6.983423
+[2] ℝ : 0.011092
+[3] ℝ radius: 5.000000
+[4] ℝ theta: 0.927295
+\end{rpn}
+The names are those on the right of the command's stack picture, the one \code{help} shows (\stk{x y -- tstat df p}). They belong to the display and not to the values, as on the HP-41, where a program showed \code{AREA=6.0000} by putting the text into the ALPHA register over a bare number in X. The stack holds what it always held; nothing is attached to an item and nothing travels with it into a register or a file.
+
+So the names are there for one listing. They are those of the \emph{last} command on the line, and the next line takes them away, as the next keystroke did on the 41: after \code{ttest2 0.05 lt} there is nothing to name but a flag, and it is shown bare. Only results are named---what a command hands back as it got it (the two items of \cmd{swap}, the matrix that \cmd{dim} leaves under its \code{rows} and \code{cols}) is not---and a single result needs no telling apart. A word of yours shows the names of the command it ends with.
+
+The names appear at the prompt and nowhere else: a script, \code{-f}, \code{-e} and \cmd{ps} print the stack as before, so nothing that reads MM-41's output has to change. \cmd{labels} turns them off and on again, and the setting is saved in \code{config.txt}. In the \code{hp41} skin a named result is shown the 41's way, \code{P=0.011092} in the display; in the \code{hp48} skins the 48's, \code{p: .011092}.
+
+That the names are right rests on the stack pictures being right. \code{mm41 --audit-pictures}, which \code{make test} runs, executes every command's example and checks that the stack grows by what the picture says.
 
 \subsection{Skins}
 \label{sec:skins}
@@ -737,9 +763,9 @@ The tests of the HP-41 Stat Pac. Each leaves its statistic, the degrees of freed
 \end{center}
 \begin{rpn}
 [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
-[0] ℝ : -3.425572                          \ t
-[1] ℝ : 6.983423                           \ degrees of freedom
-[2] ℝ : 0.011092                           \ p
+[0] ℝ tstat: -3.425572                     \ the listing names them
+[1] ℝ df: 6.983423
+[2] ℝ p: 0.011092
 [12 8; 5 15] chi2test                      \ 5.012788   1   0.025161
 [18 22 20 25 15] [1 1 1 1 1] chi2gof       \ 2.9   4   0.574697: five equal classes fit
 \end{rpn}
@@ -2258,7 +2284,7 @@ The following words are loaded from \code{modules/std.mm} in the configuration d
 \section{Coming from MM-15, MM-14, MM-11 or MM-B1}
 \label{app:changes}
 
-MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones, and definitions over several lines; 2.8 the rest of the HP-41 Math Pac: triangles, frames, Fourier series; 2.9 statistical tests, great circles, whole numbers as bits, and the string functions the 41's Extended Functions had. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
+MM-41 1.0 was MM-15 2.1 restructured into modules; 1.1 added MM-B1's decimal numbers and finance words as the \code{decimal} and \code{finance} modules; 1.2 added workdays and holiday calendars to the dates module; 1.3 added \code{help \emph{name}}; 1.4 added the \code{stat}, \code{random} and \code{ode} modules, the rest of the special functions and the \code{const} word module; 1.4.1 the bare-name line forms \code{use const}, \code{usehol us}; 1.5 the \code{g\%} register for growing payments; 1.6 the display skins; 1.7 the survival and income modules and the bracket-only matrix literal; 1.8 reading tables from files and fitting published life tables and income shares; 1.9 the manual at the prompt; 2.0 graphs; 2.1 scripts from the shell; 2.1.1 help with your own words; 2.2 the tutorial; 2.2.1 robustness; 2.3 gross and net pay; 2.4 the browser; 2.5 time in H.MMSS (2.5.1: time strings in the arithmetic); 2.6 view and edit (2.6.1: the bracket form in the editor); 2.7 named registers, a thousand numbered ones, and definitions over several lines; 2.8 the rest of the HP-41 Math Pac: triangles, frames, Fourier series; 2.9 statistical tests, great circles, whole numbers as bits, and the string functions the 41's Extended Functions had; 2.10 results shown by name in the stack listing. Every MM-15 command, word and program runs unchanged, with one exception noted below. What is different:
 \begin{itemize}
   \item The binary is \code{mm41}, the configuration directory \code{\textasciitilde/.config/mm41/}. Copy \code{user\_words.txt}, \code{registers.txt} and \code{config.txt} across from \code{mm\_15} if you want them.
   \item \code{predefined\_macros.txt} is now the word module \code{modules/std.mm} and is installed there; the old file is not read. Your own additions belong in \code{user\_words.txt} or in a module of your own.

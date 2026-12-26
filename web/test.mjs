@@ -152,6 +152,12 @@ if (!only.length) {
   say('clst 6 "rate" sto');
   r = say('"rate" rcl 12 /');
   check('a named register', /0\.50+/.test(r.text), r.text);
+  r = say('clst [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2');
+  check('results are shown by name', /tstat: -3\.425572/.test(r.text) && /df: 6\.983423/.test(r.text) && /p: 0\.011092/.test(r.text), r.text);
+  r = say('');
+  check('and the names go with the next line', !/p: 0\.011092/.test(r.text) && /: 0\.011092/.test(r.text), r.text);
+  r = say('clst 3 4 r>p swap');
+  check('only the last command of a line names its results', !/radius|theta/.test(r.text), r.text);
   r = say('clst "1.7.2026" "America/New_York" tz_offset');
   check('time zones come from the browser', /-4\.0+/.test(r.text), r.text);
   r = say('clst 2 atanh');

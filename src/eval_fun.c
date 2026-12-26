@@ -19,6 +19,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "errors.h"
+#include "labels.h"
 #include "eval_fun.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -115,6 +116,7 @@ void evaluate_one_token(Stack *stack, const Token *tok) {
 }
 
 static void run_token(Stack *stack, const Token *tok) {
+  labels_clear();                 /* whatever the token before left, this one comes after it */
   switch (tok->type) {
   case TOK_EOF:
     return;

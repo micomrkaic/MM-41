@@ -1,0 +1,53 @@
+[5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+
+clst [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2 0.05 lt
+clst 3 4 r>p
+swap
+clst 3 4 r>p 5
+clst 3 4 r>p 5 drop
+clst 3 4 r>p dup
+clst 7 8 3 4 r>p
+clst [5 6 7 8 9 10 14 15 16 4] [1 1 1 2 2 2 3 3 3 1] anova
+clst [12 8; 5 15] chi2test
+clst [1 2; 3 4] eig
+clst [1 2; 3 4] dim
+clst [1 2; 3 4] svd
+clst (3,4) split_c
+clst "21.6.2026" edmy
+clst 38.8 -77.05 90 1000 gcdest
+clst 200 15 %
+clst 1 2 over
+clst 3 4 5 sss
+clst 2 sqrt
+clst 3 4 r>p
+ps
+clst 3 4 r>p
+undo
+clst 3 0 r>p "a" r>p
+clst 1.5d 2.5d 3 4 r>p
+: polar r>p ;
+clst 3 4 polar
+: taken r>p if then 9 ;
+clst 3 4 taken
+: either 1 if r>p else 0 0 then ;
+clst 3 4 either
+: counted r>p 2 0 do i loop ;
+clst 3 4 counted
+: twice r>p p>r ;
+clst 3 4 twice
+labels
+clst 3 4 r>p
+labels
+clst 3 4 r>p
+skin hp41
+clst [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+clst 3 4 r>p
+
+clst 123456.789 0.5 p>r
+skin hp48
+clst [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
+clst (3,4) split_c
+skin hp12c
+clst 3 4 r>p
+skin plain
+q

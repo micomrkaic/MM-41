@@ -11,6 +11,7 @@
 
 #define _POSIX_C_SOURCE 200809L
 #include "errors.h"
+#include "labels.h"
 #include "module.h"
 #include "words.h"
 #include <stdio.h>
@@ -62,6 +63,7 @@ static int rebuild_table(void) {
   flat_table = flat;
   ops = flat;
   n_ops = k;
+  labels_reset();
   return 0;
 }
 
@@ -83,6 +85,7 @@ void modules_shutdown_all(void) {
   flat_table = NULL;
   ops = NULL;
   n_ops = 0;
+  labels_reset();
 }
 
 int modules_count(void) { return n_modules; }

@@ -31,6 +31,7 @@
 #include "globals.h"
 #include "print_fun.h"
 #include "skins.h"
+#include "labels.h"
 
 /* print -0 as 0 */
 static inline double nz(double x) { return x == 0.0 ? 0.0 : x; }
@@ -145,6 +146,14 @@ void print_stack_display(const Stack *stack) {
   else print_stack(stack, NULL);
 }
 
+/* The start of an item's line: its number, its type and, when the command
+   before left it by name (labels.h), that name. A matrix has its colon hard
+   against the type mark, as it always had. */
+static void item_head(int i, const char *mark, const char *label, bool matrix) {
+  if (label) printf("[%d] %s %s: ", i, mark, label);
+  else printf(matrix ? "[%d] %s: " : "[%d] %s : ", i, mark);
+}
+
 void print_stack(const Stack* stack, char *title) {
   if (title) printf("%s\n",title);
   if (stack->top == -1) {
@@ -153,35 +162,46 @@ void print_stack(const Stack* stack, char *title) {
   }
   printf("\n");
   for (int i = 0; i <= stack->top; i++) {
+    const char *label = label_of(stack, i);
     switch (stack->items[i].type) {
     case TYPE_REAL: {
       char b[64];
-      printf("[%d] ℝ : %s\n", i, fmt_real(stack->items[i].real, b, sizeof b));
+      item_head(i, "ℝ", label, false);
+      printf("%s\n", fmt_real(stack->items[i].real, b, sizeof b));
       break;
     }
     case TYPE_COMPLEX:
+      item_head(i, "ℂ", label, false);
       if (fixed_point)
-	printf("[%d] ℂ : (%.*f, %.*fi)\n", i,
+	printf("(%.*f, %.*fi)\n",
 	       print_precision, nz(GSL_REAL(stack->items[i].complex_val)),
 	       print_precision, nz(GSL_IMAG(stack->items[i].complex_val)));
       else
-	printf("[%d] ℂ : (%.*g, %.*gi)\n", i,
+	printf("(%.*g, %.*gi)\n",
 	       print_precision, nz(GSL_REAL(stack->items[i].complex_val)),
 	       print_precision, nz(GSL_IMAG(stack->items[i].complex_val)));
       break;
-    case TYPE_DECIMAL:
-      print_decimal(i, &stack->items[i].dec);
+    case TYPE_DECIMAL: {
+      char buf[DECNUMDIGITS + 48];
+      if (fixed_point) dec_to_fixed(&stack->items[i].dec, print_precision, buf, sizeof buf);
+      else dec_to_string(&stack->items[i].dec, buf, sizeof buf);
+      item_head(i, "𝔻", label, false);
+      printf("%s\n", buf);
       break;
+    }
     case TYPE_STRING:
-      printf("[%d] 𝒮 : \"%s\"\n", i, stack->items[i].string);
+      item_head(i, "𝒮", label, false);
+      printf("\"%s\"\n", stack->items[i].string);
       break;
     case TYPE_MATRIX_REAL:
-      printf("[%d] Mℝ: %zu x %zu matrix\n", i,
+      item_head(i, "Mℝ", label, true);
+      printf("%zu x %zu matrix\n",
 	     stack->items[i].matrix_real->size1,
 	     stack->items[i].matrix_real->size2);
       break;
     case TYPE_MATRIX_COMPLEX:
-      printf("[%d] Mℂ: %zu x %zu matrix\n", i,
+      item_head(i, "Mℂ", label, true);
+      printf("%zu x %zu matrix\n",
 	     stack->items[i].matrix_complex->size1,
 	     stack->items[i].matrix_complex->size2);
       break;

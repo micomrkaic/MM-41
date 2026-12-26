@@ -5,6 +5,7 @@
 
 
 void help_menu(void);
+int help_audit_pictures(void);        /* --audit-pictures: every example against its stack picture */
 void list_all_functions_sorted(void);
 void usage(const char *name);
 void help_topic(const char *topic);   /* "help npv", "help finance", "help holiday" */

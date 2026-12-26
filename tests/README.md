@@ -74,7 +74,19 @@ becomes a regression guard for the fix.
   the calculator: `nan` as an index, a matrix of minus one rows, a date
   1e300 days away.
 - `tests/run_scripts.sh`: scripts run from the shell, with arguments.
+- `tests/run_session.sh`: what a person sees at the prompt. Each
+  `tests/session/NAME.txt` is typed into `mm41 -n --session`, which is the
+  prompt's own code reading standard input, without readline and the splash
+  screen; the echoed lines and the stack listings are compared with
+  `NAME.out` (`UPDATE=1` regenerates). `labels.txt` covers the names shown
+  beside results.
 - `mm41 --tutor-check`: every line of the tutorial against a fresh stack.
+- `mm41 --audit-pictures`: every command's example against its stack
+  picture. The example is run on a scratch stack, the command itself last
+  and apart, and the stack must grow by the items the picture has on the
+  right less those on the left. Examples that reach outside the session (a
+  file, the editor, another module) or need a word of the reader's are not
+  run; `MM41_AUDIT_LIST=1` lists them.
 
 ## Fuzzing: `make fuzz`
 

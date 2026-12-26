@@ -463,8 +463,9 @@ with 10 degrees of freedom:
 
 Tests leave their statistic, the degrees of freedom and the two-sided p, the p on top:
 ttest (a sample against a mean), ttest2 and ttestpair (two samples), chi2test (a table
-of counts), anova (several groups; anovatab prints the table). Do these two samples
-share a mean? Welch's test says hardly: p is about 0.011.
+of counts), anova (several groups; anovatab prints the table). The listing that follows
+names what a command left, here tstat, df and p, until the next line (labels turns that
+off). Do these two samples share a mean? Welch's test says hardly: p is about 0.011.
 > clst [5.1 4.9 5.6 5.8] [6.0 6.3 5.9 6.8 7.1] ttest2
 ? near 0.011092 0.000001
 

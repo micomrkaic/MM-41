@@ -41,6 +41,7 @@
 #include "errors.h"
 #include "eval_fun.h"          // for evaluate_line
 #include "skins.h"
+#include "labels.h"
 #include "eggs.h"
 #include "help.h"
 #include "manual.h"              // for help_topic
@@ -244,6 +245,7 @@ static const char *bare_name_form(const char *line, char *out, size_t cap) {
 
 /* One line of input, shared by the REPL and batch mode. Returns false on "q". */
 static bool handle_line(Stack *stack, Stack *old_stack, char *line) {
+  labels_clear();                                /* the names shown after the last line go with it */
   if (definition_open()) {                       /* inside ": name ...": every line is the word's, q and help too */
     long errs = error_count;
     evaluate_line(stack, line);
@@ -326,8 +328,11 @@ bool mm41_session_line(char *line) {
   if (!handle_line(&session, &session_old, line)) return false;
   if (completed_batch)
     completed_batch = false;
-  else if (!skip_stack_printing)
+  else if (!skip_stack_printing) {
+    labels_live(true);                 /* the listing a person reads: results by name (labels.h) */
     print_stack_display(&session);
+    labels_live(false);
+  }
   skip_stack_printing = false;
   if (!definition_open()) tutor_after(&session);
   return true;
@@ -385,7 +390,7 @@ static int run_lines_from(Stack *stack, Stack *old_stack, FILE *f, const char *l
 static void usage_text(FILE *f) {
   fprintf(f,
     "usage: mm41 [-n] [-q] [-p] [-x] [-e EXPR]... [-f FILE]... [SCRIPT [ARG]...]\n"
-    "       mm41 --modules | --commands | --commands-tex | --tutor-check | --version | -h\n"
+    "       mm41 --modules | --commands | --commands-tex | --tutor-check | --audit-pictures | --version | -h\n"
     "\n"
     "  (no args)   interactive calculator (reads stdin when it is not a terminal)\n"
     "  -e EXPR     evaluate EXPR as one line; may be repeated\n"
@@ -427,6 +432,30 @@ int main(int argc, char **argv) {
       if (access("data/modules/std.mm", R_OK) == 0) use_word_module("data/modules/std.mm");    /* what a session autoloads */
       if (access("data/modules/const.mm", R_OK) == 0) use_word_module("data/modules/const.mm");
       int bad = tutor_self_check(check_line); shutdown(&s1, &s2); gsl_rng_free(global_rng); return bad;
+    }
+    if (!strcmp(a, "--audit-pictures")) {         /* every command's example against its stack picture */
+      Stack s1, s2; autoload = false; batch_mode = true;
+      global_rng = gsl_rng_alloc(gsl_rng_mt19937);
+      startup(&s1, &s2);
+      int bad = help_audit_pictures(); shutdown(&s1, &s2); gsl_rng_free(global_rng); return bad ? 1 : 0;
+    }
+    if (!strcmp(a, "--session")) {                /* the prompt's own behaviour over standard input, for tests:
+                                                     each line is echoed after its prompt and followed by the
+                                                     listing a person would see, without readline or the splash */
+      global_rng = gsl_rng_alloc(gsl_rng_mt19937);
+      gsl_set_error_handler(&my_error_handler);
+      setvbuf(stdout, NULL, _IOLBF, 0);
+      startup(&session, &session_old);
+      char *line = NULL; size_t cap = 0; ssize_t len;
+      while ((len = getline(&line, &cap, stdin)) >= 0) {
+        if (len > 0 && line[len - 1] == '\n') line[len - 1] = '\0';
+        printf("%s%s\n", mm41_session_prompt(), line);
+        if (!mm41_session_line(line)) break;
+      }
+      free(line);
+      mm41_session_end();
+      gsl_rng_free(global_rng);
+      return 0;
     }
     if (!strcmp(a, "-n")) { autoload = false; continue; }
     if (!strcmp(a, "-q")) { quiet_mode = true; continue; }
