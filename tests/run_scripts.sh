@@ -64,5 +64,12 @@ Registers in use: 2 of 1000 numbered, 4 named
 kept
 1.500000
 8.000000" sh -c "'$BIN' -n -q -e '360 \"loan.term\" sto [1 2;3 4] \"m\" sto \"kept\" \"note\" sto 1.5d \"price\" sto 8 999 sto (1,2) 7 sto' -e 'saveregs clregs pr loadregs pr' -e '\"loan.term\" rcl . \"m\" rcl det . \"note\" rcl . \"price\" rcl . 999 rcl .' | grep -v '^Registers \(saved\|loaded\)'"
+# The splash: every line of its frame as wide as the top, on an ordinary day
+# and on the first of January (the frame's lines, less the continuation bytes
+# of UTF-8, counted by width).
+frame() { "$BIN" --splash "$1" | grep -e '│' -e '┌' -e '└' | LC_ALL=C tr -d '\200-\277' | LC_ALL=C awk '{ w[length($0)]++ } END { for (k in w) printf "%d lines of %d\n", w[k], k }'; }
+check "splash frame"       0 "12 lines of 51" frame 06-15
+check "splash frame, 1 January" 0 "12 lines of 51" frame 01-01
+check "splash day missing" 2 ""            "$BIN" --splash
 echo "scripts: $pass passed, $fail failed"
 [ "$fail" = 0 ]

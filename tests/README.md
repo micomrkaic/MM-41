@@ -80,6 +80,9 @@ becomes a regression guard for the fix.
   screen; the echoed lines and the stack listings are compared with
   `NAME.out` (`UPDATE=1` regenerates). `labels.txt` covers the names shown
   beside results.
+- `mm41 --splash MM-DD`: the splash as drawn on that day of this year;
+  `tests/run_scripts.sh` checks that every line of its frame is as wide as
+  the top.
 - `mm41 --tutor-check`: every line of the tutorial against a fresh stack.
 - `mm41 --audit-pictures`: every command's example against its stack
   picture. The example is run on a scratch stack, the command itself last

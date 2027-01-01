@@ -425,6 +425,15 @@ int main(int argc, char **argv) {
     if (!strcmp(a, "--commands-tex")) { load_modules(); print_ops_latex(); return 0; }
     if (!strcmp(a, "--modules")) { load_modules(); list_modules(); return 0; }
     if (!strcmp(a, "--version")) { printf("MM-41 %s (%s)\n", MM41_VERSION, VERSION); return 0; }
+    if (!strcmp(a, "--splash")) {                 /* the splash as drawn on a day of this year (MM-DD), for tests */
+      time_t now = time(NULL); struct tm when = *localtime(&now);
+      int month, day;
+      if (i + 1 >= argc || sscanf(argv[++i], "%d-%d", &month, &day) != 2 || month < 1 || month > 12 || day < 1 || day > 31) {
+        fprintf(stderr, "mm41: --splash needs a day, MM-DD\n"); return 2;
+      }
+      when.tm_mon = month - 1; when.tm_mday = day; when.tm_isdst = -1; mktime(&when);
+      splash_screen_at(&when); return 0;
+    }
     if (!strcmp(a, "--tutor-check")) {            /* every lesson against a fresh stack */
       Stack s1, s2; autoload = false; batch_mode = true;
       global_rng = gsl_rng_alloc(gsl_rng_mt19937);

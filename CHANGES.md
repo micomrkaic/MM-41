@@ -1,5 +1,15 @@
 # MM-41 changes
 
+## MM-41 2.10.1
+
+- The splash drew a broken frame on one day of the year, when its wordmark
+  is a longer one: the mark was laid out at double size whatever its
+  length, and the rows came out wider than the frame's top. A mark that
+  does not fit at double size is now drawn at single size in the same
+  frame. `mm41 --splash MM-DD` draws the splash of a day, and
+  `tests/run_scripts.sh` checks that every line of the frame has the
+  frame's width.
+
 ## MM-41 2.10
 
 - **Results by name.** After a command that leaves several things on the
